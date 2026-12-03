@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dice – Budget Management Prototype</title>
+<style>
+:root{
+  --bg:#fff; --ink:#1c1b29; --muted:#6b6a7a; --line:#ececf2; --accent:#5b5ef0; --accent-soft:#dedcf5;
+  --side-active:#e3e1f4; --chip:#eceefb; --chip-ink:#2b2f8f; --row-alt:#f6f6f9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Inter","Manrope",-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;font-size:14px}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- sidebar ---------- */
+aside{width:216px;flex:none;height:100vh;border-right:1px solid var(--line);display:flex;flex-direction:column;position:relative;transition:margin .2s}
+aside.collapsed{margin-left:-216px}
+.brand{padding:22px 24px 0;display:flex;align-items:center;gap:6px;font-size:34px;font-weight:600;letter-spacing:-1px}
+.brand .logo{width:30px;height:38px;border:6px solid var(--ink);border-radius:50%;border-right-color:transparent;position:relative}
+.brand .logo::after{content:"";position:absolute;right:-7px;top:-10px;width:7px;height:7px;background:var(--accent);border-radius:50%}
+.who{padding:14px 24px 0}.who b{font-size:14px;display:block}.who small{font-size:11px;color:var(--ink)}
+.quick{display:flex;gap:10px;padding:14px 24px}
+.quick button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);box-shadow:0 1px 4px #0001;display:grid;place-items:center}
+.quick svg{width:16px;height:16px}
+nav{flex:1;overflow-y:auto;padding:0 6px 20px;scrollbar-width:thin}
+nav h6{font-size:11px;font-weight:600;color:#444;padding:22px 16px 8px}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;border-radius:8px;font-size:14px;text-align:left;margin:2px 0}
+.item:hover{background:#f3f3f8}.item.active{background:var(--side-active);font-weight:500}
+.item .chev{margin-left:auto;width:16px;height:16px;transition:transform .15s}
+.group.open>.item .chev{transform:rotate(180deg)}
+.sub{display:none;background:var(--side-active);border-radius:8px;padding:8px;margin:2px 0}
+.group.open>.sub{display:block}
+.sub.plain{background:none;padding:0 0 0 20px}
+.sub button{display:block;width:100%;text-align:left;font-size:12px;padding:10px 18px;border-radius:6px;margin-bottom:2px}
+.sub button:hover{background:#fff8}.sub button.active{background:#fff}
+.toggle{position:absolute;right:-18px;bottom:60px;width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0003;display:grid;place-items:center;z-index:5}
+.toggle svg{width:16px}
+aside.collapsed .toggle svg{transform:rotate(180deg)}
+aside.collapsed .toggle{right:-48px}
+
+/* ---------- main ---------- */
+main{flex:1;min-width:0;height:100vh;overflow-y:auto}
+.page{padding:26px 62px 60px}
+h1{font-size:32px;font-weight:700;letter-spacing:-.5px;margin-top:2px}
+.tabs{display:flex;gap:6px;margin:30px -62px 0;padding:0 50px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{padding:12px 14px;font-size:15px;border-radius:6px 6px 0 0;position:relative}
+.tabs button.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:4px;background:var(--accent);border-radius:3px 3px 0 0}
+.tabs button.active.tinted{background:var(--accent-soft)}
+.toolbar{display:flex;align-items:center;margin:0 -62px;padding:0 62px;border-bottom:1px solid var(--line);height:58px}
+.toolbar>*{display:flex;align-items:center;gap:10px;padding:0 24px;height:100%;font-size:15px;border-right:1px solid var(--line)}
+.toolbar>*:first-child{padding-left:12px}
+.toolbar>*:last-child{border-right:0}
+.toolbar input{border:0;outline:0;font:inherit;width:140px;background:none}
+.toolbar svg{width:18px;height:18px}
+.count{color:#222}
+.btn{background:var(--accent);color:#fff;border-radius:6px;padding:15px 26px;font-size:16px;display:inline-flex;gap:10px;align-items:center;margin:18px 0 28px}
+.btn:hover{filter:brightness(1.08)}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:26px}
+.card{border-radius:8px;box-shadow:0 1px 10px #0001;padding:36px 28px 26px;min-height:350px;background:#fff;cursor:pointer;transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 4px 18px #0002;transform:translateY(-2px)}
+.card .head{display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:14px;flex:none;margin-top:4px}
+.card h3{font-size:18px;font-weight:500;line-height:1.5}
+.card .code{font-size:13px;color:#333;margin-top:4px}
+.pill{font-size:9px;font-weight:700;letter-spacing:.3px;color:var(--chip-ink);background:var(--chip);border-radius:12px;padding:6px 7px;white-space:nowrap;margin-left:auto;flex:none;margin-top:8px}
+.card dl div{font-size:16px;line-height:25px}
+.dates{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap}
+.dates span{background:#fdeeee;border-radius:10px;font-size:10px;padding:4px 10px}
+
+/* list */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:500;font-size:15px;padding:26px 14px 18px}
+td{padding:22px 14px;font-size:15px;vertical-align:middle;border-top:1px solid var(--line)}
+tbody tr:nth-child(odd){background:var(--row-alt)}
+tbody tr:hover{background:#eeeefa}
+td.num{width:330px;border-right:1px solid var(--line);position:relative}
+td.num a{color:var(--ink);text-decoration:underline;font-weight:500;cursor:pointer}
+td.num svg{position:absolute;right:20px;top:18px;width:18px;height:18px}
+.status{font-size:10px;font-weight:700;padding:7px 11px;border-radius:14px;background:var(--chip);color:var(--chip-ink);text-transform:uppercase}
+.status.finance{background:#fff3d6;color:#8a5a00}.status.hold{background:#e8e8ee;color:#444}
+.status.declined{background:#fde2e2;color:#a31919}.status.approved{background:#dcf5e5;color:#15692f}
+.who2{display:flex;gap:14px;align-items:center}
+.who2 u{display:block;font-size:16px}.who2 small{color:#555;font-size:15px}
+.empty{padding:80px;text-align:center;color:var(--muted)}
+
+/* placeholder & modal */
+.ph{display:grid;place-items:center;height:55vh;color:var(--muted);text-align:center;gap:6px}
+.modal{position:fixed;inset:0;background:#0005;display:none;place-items:center;z-index:20}
+.modal.show{display:grid}
+.dlg{background:#fff;border-radius:12px;padding:28px;width:460px;max-width:92vw;box-shadow:0 10px 40px #0004}
+.dlg h2{font-size:20px;margin-bottom:16px}
+.dlg label{display:block;font-size:12px;color:var(--muted);margin:12px 0 4px}
+.dlg input,.dlg select{width:100%;padding:10px 12px;border:1px solid #d9d9e3;border-radius:6px;font:inherit}
+.dlg .row{display:flex;gap:10px}.dlg .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.dlg .acts button{padding:10px 20px;border-radius:6px}.dlg .acts .p{background:var(--accent);color:#fff}
+.fab{position:fixed;right:30px;bottom:30px;width:66px;height:66px;border-radius:50%;background:#fff;box-shadow:0 2px 14px #0003;display:grid;place-items:center;color:var(--accent);font-size:28px}
+/* ---------- wizard ---------- */
+.back{display:inline-block;color:var(--muted);text-decoration:none;font-size:13px;margin-bottom:10px}.back:hover{color:var(--ink)}
+.sub{color:var(--muted);font-size:13px}.hint{color:var(--muted);font-size:12.5px;line-height:1.5;margin-top:10px}
+.stepper{display:flex;gap:8px;margin:22px 0 26px;flex-wrap:wrap}
+.stepper button{display:flex;align-items:center;gap:10px;padding:10px 18px 10px 10px;border-radius:30px;border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.stepper button span{width:26px;height:26px;border-radius:50%;background:#ececf2;display:grid;place-items:center;font-size:12px;font-weight:600}
+.stepper button.on{border-color:var(--accent);color:var(--ink);background:#f4f4ff}.stepper button.on span,.stepper button.done span{background:var(--accent);color:#fff}
+.wz{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start}
+@media(max-width:1100px){.wz{grid-template-columns:1fr}}
+.wz-side{position:sticky;top:16px}
+.card2{border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin-bottom:18px;background:#fff}
+.card2 h3{font-size:16px;font-weight:600;margin-bottom:4px}.card2 .sub{margin-bottom:14px}
+.card2 h3+.fld,.card2 h3+.row{margin-top:14px}
+.row{display:flex;gap:14px;flex-wrap:wrap}.row>.fld{flex:1;min-width:150px}.fld.sm{max-width:200px}
+.fld{margin-bottom:14px}.fld label,.lb{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}.fld label em{font-style:normal;color:var(--accent);font-size:11px}
+.fld input,.fld select{width:100%;padding:11px 12px;border:1px solid #d9d9e3;border-radius:6px;font:inherit;background:#fff}
+.fld input:focus,.fld select:focus,.addv input:focus{outline:2px solid #c9caf8;border-color:var(--accent)}
+.fld input:disabled{background:#f4f4f7;color:#999}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.type{text-align:left;border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;transition:.15s}
+.type b{font-size:14px}.type span{font-size:12px;color:var(--muted);line-height:1.45}.type em{font-style:normal;font-size:11px;color:var(--chip-ink)}
+.type:hover{border-color:#b9bafc}.type.on{border-color:var(--accent);background:#f4f4ff;box-shadow:0 0 0 1px var(--accent)}
+.callout{background:#f4f4ff;border:1px solid #dcdcfb;border-radius:10px;padding:14px 18px;margin-bottom:18px;font-size:13.5px;line-height:1.55}
+.dim{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:10px}.dim.on{border-color:#c9caf8;background:#fafaff}
+.dh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dh label{display:flex;gap:10px;align-items:center;cursor:pointer;min-width:150px}
+.dh small{color:var(--muted);font-size:12px}.dh input{width:16px;height:16px;accent-color:var(--accent)}
+.lnk{color:var(--accent);font-size:12.5px;padding:2px 6px}.lnk:hover{text-decoration:underline}
+.split{margin-left:auto;font-size:12px;border:1px dashed var(--accent);color:var(--accent);border-radius:16px;padding:5px 12px}
+.split.on{background:var(--accent);color:#fff;border-style:solid}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.chip{border:1px solid #d9d9e3;border-radius:16px;padding:6px 13px;font-size:13px;background:#fff}.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.addv{display:inline-flex;gap:4px}.addv input{border:1px dashed #bbb;border-radius:16px;padding:6px 12px;font:inherit;font-size:13px;width:120px}
+.addv button{font-size:12px;color:var(--accent);padding:0 6px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.seg button{text-align:left;border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:3px}
+.seg button small{color:var(--muted);font-size:11.5px;line-height:1.4}.seg button.on{border-color:var(--accent);background:#f4f4ff;box-shadow:0 0 0 1px var(--accent)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:8px 0;cursor:pointer}.chk input{margin-top:3px;width:16px;height:16px;accent-color:var(--accent)}.chk small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.wz-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:18px;border-top:1px solid var(--line)}
+.ghost{padding:12px 22px;border:1px solid #d0d0dc;border-radius:6px;font-size:14px;color:var(--ink)}.ghost:disabled{opacity:.4;cursor:default}
+.btn.sm{padding:12px 24px;font-size:15px;margin:0}.btn:disabled{background:#c5c5d6;cursor:default;filter:none}
+.pv{border:1px solid var(--line);border-radius:10px;padding:20px;background:#fcfcfe}.pv h4{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:14px}
+.tree{position:relative}.node{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 12px}
+.node.kid{margin:8px 0 0 22px;position:relative}.node.kid::before{content:"";position:absolute;left:-14px;top:-9px;bottom:50%;width:12px;border-left:1.5px solid #c9c9dc;border-bottom:1.5px solid #c9c9dc;border-radius:0 0 0 6px}
+.nh{display:flex;gap:8px;align-items:center;justify-content:space-between}.nh b{font-size:13px;font-weight:600}.pill.c{background:#e7f6ec;color:#17692f;margin:0}.nh .pill{margin:0}
+.scope{font-size:12px;color:#444;margin-top:8px;line-height:1.7}.scope i{font-style:normal;color:var(--muted);display:inline-block;min-width:92px}
+.meta{list-style:none;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.meta li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0}.meta span{color:var(--muted)}
+.meta.wide{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 30px;border:0;margin:6px 0 0;padding:0}
+.tplinfo{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tplinfo .pill{margin:0}
+.phase{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:14px}.phase div{background:#f4f4ff;border-radius:6px;padding:8px 10px}.phase small{display:block;color:var(--muted);font-size:11px}.phase b{font-size:12px;font-weight:600}
+.alloc-top{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.alsum{display:flex;gap:22px;font-size:13px;color:var(--muted)}.alsum b{color:var(--ink)}.alsum .bad,.alsum .bad b{color:#c62828}
+table.al th{font-size:12px;color:var(--muted);padding:10px 8px;font-weight:500}table.al td{padding:8px;font-size:14px;border-top:1px solid var(--line)}
+table.al tbody tr:nth-child(odd){background:none}table.al input{width:100%;padding:9px 10px;border:1px solid #d9d9e3;border-radius:6px;font:inherit}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:22px 0}.stats div{border:1px solid var(--line);border-radius:10px;padding:16px 18px}.stats small{color:var(--muted);font-size:12px;display:block;margin-bottom:6px}.stats b{font-size:18px;font-weight:600}
+.bar{height:8px;background:#ececf2;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,30px);background:#1c1b29;color:#fff;padding:12px 22px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;z-index:50;font-size:14px}#toast.show{opacity:1;transform:translate(-50%,0)}
+.btn.out{background:#fff;color:var(--accent);border:1.5px solid var(--accent)}
+.actions{display:flex;gap:14px;align-items:center}
+
+.lvls{position:relative}.lvl{border:1px solid #c9caf8;border-radius:10px;margin-bottom:14px;background:#fafaff;position:relative}
+.lvl+.lvl::before{content:"";position:absolute;left:30px;top:-15px;height:15px;border-left:2px solid #c9caf8}
+.lvh{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}.lvh>div{min-width:150px}.lvh small{display:block;color:var(--muted);font-size:11.5px}
+.lvn{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.dimsel,.dist,#nl{padding:9px 10px;border:1px solid #d0d0e6;border-radius:6px;font:inherit;background:#fff;min-width:200px}.dist{min-width:170px;font-size:13px}.lvh .dimsel{margin-left:auto}
+.lvb{padding:0 14px 14px}.lvt{display:flex;justify-content:space-between;align-items:center}.lvt small{color:var(--muted);font-size:12px}
+.addlvl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1.5px dashed #c9caf8;border-radius:10px;padding:14px}.addlvl .btn{padding:9px 16px;font-size:14px}
+.chip.pre{font-size:12.5px}.dt{font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--chip-ink);background:var(--chip);border-radius:4px;padding:2px 6px;margin-right:8px}
+.node .dt{margin-right:6px}.chain{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:14px 0}.chain span{background:#f4f4ff;border:1px solid #dcdcfb;border-radius:14px;padding:4px 10px;font-size:12px}.chain em{font-style:normal;color:var(--muted)}
+.bad{color:#c62828}#st0,span[id^=st]{font-size:12.5px}
+
+.part{padding:12px 0 4px}.pt{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pt .dimsel{flex:1;max-width:340px;margin:0}
+.joiner{display:flex;align-items:center;gap:10px;margin:6px 0}.joiner span{width:28px;height:28px;border-radius:50%;background:#1c1b29;color:#fff;display:grid;place-items:center;font-size:15px}.joiner small{color:var(--muted);font-size:12px}
+.joiner::after{content:"";flex:1;border-top:1px dashed #c9caf8}
+.par-note{background:#e7f6ec;color:#17692f;border-radius:6px;padding:9px 12px;font-size:12.5px;margin-top:10px}
+.comb{display:inline-block;margin-top:10px;border:1px dashed var(--accent);border-radius:16px;padding:6px 14px!important}
+.chip.par{border-color:#86d1a0;background:#f2fbf5}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px 18px;margin-top:12px}.fgrid .chk{grid-column:1/-1}
+.fh{display:block;color:var(--muted);font-size:11.5px;margin-top:4px;line-height:1.4}
+.fld textarea{width:100%;padding:11px 12px;border:1px solid #d9d9e3;border-radius:6px;font:inherit;resize:vertical}
+.reuse{margin-top:14px;background:#f4f4ff;border-radius:8px;padding:10px 14px;font-size:12.5px;line-height:1.6;color:#333}
+.em.x,em.x{font-style:normal;color:var(--muted);margin:0 6px;font-size:13px}
+.node .nh>span:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.scopebar{margin:18px 0 0;border:1px solid #c9caf8;background:#fafaff;border-radius:10px;padding:12px 16px}.scopebar small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:6px}
+
+.group.open>.item{background:var(--side-active);border-radius:8px 8px 0 0;margin-bottom:0}.group.open>.sub{border-radius:0 0 8px 8px;margin-top:0;padding-top:2px}
+.oact{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.dbtn{display:inline-flex;gap:8px;align-items:center;border:1px solid #cfcfda;border-radius:6px;padding:9px 16px;font-size:12.5px;background:#fff}.dbtn:hover{background:#f4f4ff;border-color:var(--accent)}
+.kb{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:#f1f1f6}.kb:hover{background:#e4e4f0}.kb svg{width:18px;height:18px}
+.pbtn{display:flex;align-items:center;gap:10px;color:#555}.pbtn svg{width:18px;height:18px;color:#555}.prog{font-size:15px}.prog.on{background:var(--chip);color:var(--chip-ink);border-radius:12px;padding:4px 12px;font-size:13px;font-weight:500}.pbtn:hover .prog:not(.on){color:var(--accent)}
+.pager{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px;font-size:14px;gap:16px;flex-wrap:wrap}.pager>span{margin-left:auto}
+.pgs{display:flex;gap:6px;margin:0 auto;padding-left:150px}.pgs button{min-width:40px;height:40px;border-radius:5px;font-size:15px}.pgs button.on{background:var(--accent);color:#fff}.pgs button:disabled{opacity:.3;cursor:default}.pgs button:not(.on):not(:disabled):hover{background:#eeeefa}
+.kmenu{position:absolute;z-index:40;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px #0003;padding:6px;min-width:150px}.kmenu button{display:block;width:100%;text-align:left;padding:10px 14px;border-radius:6px;font-size:14px}.kmenu button:hover{background:#f4f4ff}.kmenu .dng{color:#c62828}
+.lvb .chips{max-height:230px;overflow:auto}
+.subhead{display:flex;align-items:center;gap:18px}.subhead h1{margin:0}
+.circ{width:50px;height:50px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;text-decoration:none;color:var(--ink);font-size:22px;flex:none}.circ:hover{background:#f4f4ff;border-color:var(--accent)}
+</style>
+</head>
+<body>
+
+<aside id="side">
+  <div class="brand"><span class="logo"></span>dice</div>
+  <div class="who"><b>Admin - Educate Girls</b><small>test.educategirls@dice.tech</small></div>
+  <div class="quick">
+    <button title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button title="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
+    <button title="Logout"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+  </div>
+  <nav id="nav"></nav>
+  <button class="toggle" id="toggle" title="Collapse"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+</aside>
+
+<main id="main"></main>
+
+<div class="fab" title="Assistant">✦</div>
+
+<script>
+/* =====================================================================
+   Organisation: Offices › Departments › Teams › Employees
+   ===================================================================== */
+const PROGRAMMES=['Pragati','Maitri','TAU','Core'];
+const HEADS=['NA','Kailash Dedhia','Ganga Prasad','Vikram Solanki','Meena Bhati','Christine Roberts'];
+const OFFICE_CUR={'Global Traders Inc':'USD','Oceanic Imports Ltd':'USD','Maple Industries':'EUR','SkyHigh Logistics':'USD'};
+const OFFICES=['SHAHJAHANPUR','SITAPUR','HARDOI','Prayagraj','Fatehpur','Bahraich','Gonda','Lucknow','SIDHI','Barwani',
+ 'Indore','Munger','Patna-TST','Udaipur','Fatehgarh','Balotra','Jaipur','Dhar','Mumbai','Core TST',
+ 'Pragati Central','TAU Uttar Pradesh','Uttar Pradesh TST','Bihar TST','Maitri MP','Maitri BR','TAU Madhya Pradesh','Maitri UP','TAU Rajasthan','TAU Central',
+ 'TAU Maharashtra','TAU Bihar','TAU Chhattisgarh','TAU Telangana','Apex Technologies Pvt Ltd','Bright Solutions LLP','Global Traders Inc','Sunrise Exports','Oceanic Imports Ltd','Zenith Corp',
+ 'Maple Industries','Silverline Enterprises','SkyHigh Logistics','Evergreen Retailers','New office'
+].map((name,i)=>({id:'OFF-'+String(i+1).padStart(3,'0'),name,head:'NA',cur:OFFICE_CUR[name]||'INR',prog:'',status:'active'}));
+const officeEntity=n=>/^(sitapur|shahjahanpur)$/i.test(n)?'Educate Girls Trust':'Educate Girls Foundation';
+
+/* ---------- seed: departments, teams, employees ---------- */
+const DEPT_POOL=['Finance','Operations','Finance and Accounts','Logistics and Procurement','IT','HR','Programs','Administration','Monitoring and Evaluation','Field Operations'];
+const TEAM_POOL={'Finance':['Accounts Payable','Payroll','Treasury'],'Operations':['Field Operations','Logistics Support','Quality'],'Finance and Accounts':['Accounts','Audit and Compliance'],'Logistics and Procurement':['Procurement','Warehouse','Vendor Desk'],'IT':['IT Support','Applications'],'HR':['Recruitment','Employee Relations'],'Programs':['Field Team','Monitoring Team','Training Team'],'Administration':['Front Office','Facilities'],'Monitoring and Evaluation':['Data Team','Field Verification'],'Field Operations':['Field Team','Community Mobilisation']};
+const FIXED_DEPTS={'SHAHJAHANPUR':['Finance','Operations','Finance and Accounts','Logistics and Procurement','IT'],'Mumbai':['Programs','Finance','Operations','IT','HR'],'Lucknow':['Programs','Finance','Operations','HR']};
+const FIRST=['Aarav','Priya','Rahul','Sneha','Amit','Kavita','Rohan','Neha','Vikram','Anjali','Suresh','Pooja','Manoj','Divya','Ajay','Ritu','Sanjay','Meera','Deepak','Swati','Arjun','Nisha','Karan','Shweta','Nitin','Komal','Gaurav','Preeti','Harsh','Isha','Yash','Tanvi','Mohit','Ankita','Varun','Sakshi','Pankaj','Rekha','Tarun','Jyoti'];
+const LAST=['Sharma','Verma','Singh','Gupta','Yadav','Mishra','Pandey','Tiwari','Dubey','Srivastava','Patel','Shah','Mehta','Joshi','Kulkarni','Deshmukh','Reddy','Nair','Iyer','Das','Ghosh','Banerjee','Chauhan','Rathore','Meena','Jain','Agarwal','Saxena','Bhatt','Kapoor','Thakur','Kumar','Rao','Pillai','Menon','Bose','Sen','Khan','Ansari','Naidu'];
+const DEPTS=[],TEAMS=[],EMPS=[];
+(function seed(){
+ let dn=0,tn=0,en=0;
+ OFFICES.forEach((o,oi)=>{
+  const names=FIXED_DEPTS[o.name]||Array.from({length:3+oi%3},(_,j)=>DEPT_POOL[(oi*3+j)%DEPT_POOL.length]);
+  [...new Set(names)].forEach((dname,di)=>{
+   const d={id:'DEP-'+String(++dn).padStart(3,'0'),office:o.id,name:dname,prog:''};DEPTS.push(d);
+   const pool=TEAM_POOL[dname]||['General'],nt=Math.min(pool.length,2+((oi+di)%2));
+   pool.slice(0,nt).forEach((tname,ti)=>{
+    const t={id:'TEAM-'+String(++tn).padStart(3,'0'),dept:d.id,name:tname,prog:''};TEAMS.push(t);
+    for(let k=0;k<2+(ti%2);k++){
+     const f=FIRST[(en*17)%FIRST.length],l=LAST[(Math.floor(en/FIRST.length)*7)%LAST.length];
+     EMPS.push({id:'EMP-'+String(en+1).padStart(4,'0'),team:t.id,name:`${f} ${l}`,code:'EGE'+String(1000+en).padStart(4,'0'),email:`${f}.${l}@yopmail.com`.toLowerCase(),desig:k===0?'Team Lead':['Executive','Associate','Coordinator'][(en+k)%3]});en++}})})});
+})();
+
+const OS={tab:'active',q:'',page:1,view:'list',per:10,key:''};
+const OTABS=[['active','Active Offices'],['inactive','Inactive Offices'],['deleted','Deleted Offices']];
+const offOf=id=>OFFICES.find(o=>o.id===id),depOf=id=>DEPTS.find(d=>d.id===id),teamOf=id=>TEAMS.find(t=>t.id===id);
+const dq=(d,o)=>`${d.name} · ${o.name}`;
+
+/* keep the Office / Department / Team / Employee dimensions of the budget templates in sync */
+function syncOfficeDim(){
+ if(typeof VAL==='undefined')return;
+ const offs=OFFICES.filter(o=>o.status==='active'),om=new Map(offs.map(o=>[o.id,o]));
+ VAL.Office=offs.map(o=>({n:o.name,anc:{Entity:officeEntity(o.name)}}));
+ VAL.Department=[];VAL.Team=[];VAL.Employee=[];
+ const dm=new Map(),tm=new Map();
+ DEPTS.forEach(d=>{const o=om.get(d.office);if(!o)return;const q=dq(d,o),en=officeEntity(o.name);dm.set(d.id,{q,o,en});VAL.Department.push({n:q,anc:{Entity:en,Office:o.name}})});
+ TEAMS.forEach(t=>{const x=dm.get(t.dept);if(!x)return;const q=`${t.name} · ${x.q}`;tm.set(t.id,{q,x});VAL.Team.push({n:q,anc:{Entity:x.en,Office:x.o.name,Department:x.q}})});
+ EMPS.forEach(e=>{const y=tm.get(e.team);if(!y)return;VAL.Employee.push({n:e.name,anc:{Entity:y.x.en,Office:y.x.o.name,Department:y.x.q,Team:y.q}})})}
+
+/* ---------- shared UI pieces ---------- */
+const EDIT_ICON='<svg viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const ARROW='<svg viewBox="0 0 24 24" style="width:11px;height:11px"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+const kebab=(kind,id)=>`<button class="kb" data-oa="menu" data-kind="${kind}" data-id="${id}" aria-label="More"><svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></button>`;
+const progBtn=(kind,x)=>`<button class="pbtn" data-oa="assign" data-kind="${kind}" data-id="${x.id}">${EDIT_ICON}${x.prog?`<span class="prog on">${esc(x.prog)}</span>`:'<span class="prog">Assign Programme</span>'}</button>`;
+const actions=(label,act,kind,id)=>`<div class="oact">${label?`<button class="dbtn" data-oa="${act}" data-id="${id}">${ARROW}${label}</button>`:''}${kebab(kind,id)}</div>`;
+const viewIcon=()=>OS.view==='list'?'<path d="M4 6h16M4 12h16M4 18h16"/>':'<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3"/>';
+const searchBox=()=>`<div><svg viewBox="0 0 24 24" style="stroke-width:2.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="oq" placeholder="Search" value="${esc(OS.q)}"></div>`;
+function pagerHTML(total,from,n,pages){
+ const pg=[];for(let p=1;p<=pages;p++)pg.push(`<button class="${p===OS.page?'on':''}" data-op="${p}">${p}</button>`);
+ return `<div class="pager"><div class="pgs"><button data-op="${Math.max(1,OS.page-1)}" ${OS.page===1?'disabled':''}>‹</button>${pg.join('')}<button data-op="${Math.min(pages,OS.page+1)}" ${OS.page===pages?'disabled':''}>›</button></div><span>Showing ${from+1} - ${from+n} from ${total} items found.</span></div>`}
+const addBtn=(label,act,id)=>`<button class="btn" data-oa="${act}" ${id?`data-id="${id}"`:''} style="margin:26px 0 12px;padding:14px 26px;font-size:15px">${label}</button>`;
+
+/* generic list page used by departments / teams / employees */
+function subPage(c){
+ const all=c.items.filter(x=>!OS.q||c.text(x).toLowerCase().includes(OS.q.toLowerCase()));
+ const pages=Math.max(1,Math.ceil(all.length/OS.per));OS.page=Math.min(OS.page,pages);
+ const from=(OS.page-1)*OS.per,rows=all.slice(from,from+OS.per);
+ return `<div class="page"><div class="subhead">${c.back?`<a class="circ" href="${c.back}" aria-label="Back">←</a>`:''}<h1>${c.title}</h1></div>
+ <div class="toolbar" style="margin-top:22px;border-top:1px solid var(--line)">${searchBox()}${c.count?`<div class="count">${all.length} ${c.count}</div>`:''}<button data-oa="view"><svg viewBox="0 0 24 24">${viewIcon()}</svg>${OS.view==='list'?'List View':'Card View'}</button></div>
+ ${c.add?addBtn(c.add[0],c.add[1],c.add[2]):'<div style="height:22px"></div>'}
+ ${rows.length?(OS.view==='list'?`<table><thead><tr>${c.cols.map((h,i)=>`<th ${i===c.cols.length-1&&c.rightLast?'style="text-align:right"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(c.row).join('')}</tbody></table>`:`<div class="grid">${rows.map(c.card).join('')}</div>`):`<div class="empty">${OS.q?'Nothing matches your search':c.empty}</div>`}
+ ${rows.length?pagerHTML(all.length,from,rows.length,pages):''}</div>`}
+
+/* ---------- pages ---------- */
+const officeList=()=>OFFICES.filter(o=>o.status===OS.tab&&(!OS.q||o.name.toLowerCase().includes(OS.q.toLowerCase())));
+function officesPage(){
+ const all=officeList(),pages=Math.max(1,Math.ceil(all.length/OS.per));OS.page=Math.min(OS.page,pages);
+ const from=(OS.page-1)*OS.per,rows=all.slice(from,from+OS.per);
+ const list=`<table><thead><tr><th>Name</th><th>Head</th><th>Currency</th><th>Programme</th><th style="text-align:right">Actions</th></tr></thead><tbody>
+  ${rows.map(o=>`<tr><td class="num" style="width:36%">${esc(o.name)}</td><td style="color:#555;width:13%">${esc(o.head)}</td><td style="color:#555;width:13%">${o.cur}</td><td style="width:19%">${progBtn('off',o)}</td><td>${actions('Departments','dept','off',o.id)}</td></tr>`).join('')}</tbody></table>`;
+ const cards=`<div class="grid">${rows.map(o=>`<div class="card" style="min-height:0;cursor:default"><div class="head" style="border:0;margin:0;padding:0"><div><h3>${esc(o.name)}</h3><div class="code">${o.id}</div></div><span class="pill">${o.cur}</span></div>
+  <dl style="margin:14px 0"><div>Head : ${esc(o.head)}</div><div>Programme : ${o.prog?esc(o.prog):'Not assigned'}</div><div>Departments : ${DEPTS.filter(d=>d.office===o.id).length}</div></dl>${actions('Departments','dept','off',o.id)}</div>`).join('')}</div>`;
+ return `<div class="page"><h1>Offices</h1>
+ <div class="tabs">${OTABS.map(([k,v])=>`<button class="${k===OS.tab?'active':''}" data-ot="${k}">${v}</button>`).join('')}</div>
+ <div class="toolbar">${searchBox()}<div class="count">${all.length} Offices</div>
+  <button data-oa="view"><svg viewBox="0 0 24 24">${viewIcon()}</svg>${OS.view==='list'?'List View':'Card View'}</button>
+  <button data-oa="csv"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M4 20h16"/></svg>Download Csv</button></div>
+ ${OS.tab==='active'?addBtn('+ Add Office','add'):'<div style="height:22px"></div>'}
+ ${rows.length?(OS.view==='list'?list:cards):`<div class="empty">${OS.q?'No offices match your search':'No '+OS.tab+' offices'}</div>`}
+ ${rows.length?pagerHTML(all.length,from,rows.length,pages):''}</div>`}
+
+const NF='<div class="page"><a class="back" href="#org-offices">← Offices</a><div class="empty">Not found</div></div>';
+function deptsPage(oid){
+ const o=offOf(oid);if(!o)return NF;
+ return subPage({title:`Departments in ${esc(o.name)} office`,back:'#org-offices',items:DEPTS.filter(d=>d.office===oid),text:d=>d.name,add:['+ Add Department','adddept',oid],
+  cols:['Department Name','Programme','Actions'],rightLast:1,empty:'No departments in this office yet',
+  row:d=>`<tr><td class="num" style="width:50%">${esc(d.name)}</td><td style="width:25%">${progBtn('dep',d)}</td><td>${actions('Teams','teams','dep',d.id)}</td></tr>`,
+  card:d=>`<div class="card" style="min-height:0;cursor:default"><div class="head" style="border:0;margin:0;padding:0"><div><h3>${esc(d.name)}</h3><div class="code">${d.id}</div></div></div><dl style="margin:14px 0"><div>Programme : ${d.prog?esc(d.prog):'Not assigned'}</div><div>Teams : ${TEAMS.filter(t=>t.dept===d.id).length}</div></dl>${actions('Teams','teams','dep',d.id)}</div>`})}
+function teamsPage(oid,did){
+ const o=offOf(oid),d=depOf(did);if(!o||!d)return NF;
+ return subPage({title:`Teams in ${esc(d.name)} Department`,back:'#org-offices/'+oid,items:TEAMS.filter(t=>t.dept===did),text:t=>t.name,add:['+ Add Team','addteam',did],
+  cols:['Team Name','Programme','Actions'],rightLast:1,empty:'No teams in this department yet',
+  row:t=>`<tr><td class="num" style="width:50%">${esc(t.name)}</td><td style="width:25%">${progBtn('team',t)}</td><td>${actions('Employee','emps','team',t.id)}</td></tr>`,
+  card:t=>`<div class="card" style="min-height:0;cursor:default"><div class="head" style="border:0;margin:0;padding:0"><div><h3>${esc(t.name)}</h3><div class="code">${t.id}</div></div></div><dl style="margin:14px 0"><div>Programme : ${t.prog?esc(t.prog):'Not assigned'}</div><div>Employees : ${EMPS.filter(e=>e.team===t.id).length}</div></dl>${actions('Employee','emps','team',t.id)}</div>`})}
+function empsPage(oid,did,tid){
+ const o=offOf(oid),d=depOf(did),t=teamOf(tid);if(!o||!d||!t)return NF;
+ return subPage({title:`Employees in ${esc(t.name)} Team`,back:`#org-offices/${oid}/${did}`,items:EMPS.filter(e=>e.team===tid),text:e=>e.name+e.code+e.email,add:['+ Add Employee','addemp',tid],count:'Employees',
+  cols:['Employee Name','Employee ID','Email','Designation','Actions'],rightLast:1,empty:'No employees in this team yet',
+  row:e=>`<tr><td class="num" style="width:26%">${esc(e.name)}</td><td style="color:#555">${e.code}</td><td style="color:#555">${esc(e.email)}</td><td style="color:#555">${esc(e.desig)}</td><td>${actions('','','emp',e.id)}</td></tr>`,
+  card:e=>`<div class="card" style="min-height:0;cursor:default"><div class="head" style="border:0;margin:0;padding:0"><div class="av" style="background:#3b7bc7;margin:0">${e.name[0]}</div><div><h3>${esc(e.name)}</h3><div class="code">${e.code}</div></div></div><dl style="margin:14px 0"><div>${esc(e.email)}</div><div>${esc(e.desig)}</div></dl>${actions('','','emp',e.id)}</div>`})}
+function employeesDirectory(){
+ const items=EMPS.map(e=>{const t=teamOf(e.team),d=t&&depOf(t.dept),o=d&&offOf(d.office);return{...e,t,d,o}}).filter(e=>e.o);
+ return subPage({title:'Employees',items,text:e=>e.name+e.code+e.email+e.o.name+e.d.name,count:'Employees',
+  cols:['Employee Name','Employee ID','Office','Department','Team'],empty:'No employees',
+  row:e=>`<tr><td class="num" style="width:26%">${esc(e.name)}<div style="font-size:12px;color:#777;margin-top:2px">${esc(e.email)}</div></td><td style="color:#555">${e.code}</td><td>${esc(e.o.name)}</td><td>${esc(e.d.name)}</td><td>${esc(e.t.name)}</td></tr>`,
+  card:e=>`<div class="card" style="min-height:0;cursor:default"><div class="head" style="border:0;margin:0;padding:0"><div class="av" style="background:#3b7bc7;margin:0">${e.name[0]}</div><div><h3>${esc(e.name)}</h3><div class="code">${e.code}</div></div></div><dl style="margin:14px 0"><div>${esc(e.o.name)}</div><div>${esc(e.d.name)} › ${esc(e.t.name)}</div></dl></div>`})}
+
+function officesRoute(r){
+ if(OS.key!==r){OS.key=r;OS.q='';OS.page=1}
+ const p=r.split('/');
+ if(p[0]==='org-employees')return employeesDirectory();
+ if(p.length===1)return officesPage();
+ if(p.length===2)return deptsPage(p[1]);
+ if(p.length===3)return teamsPage(p[1],p[2]);
+ return empsPage(p[1],p[2],p[3])}
+
+/* ---------- modals, menus, events ---------- */
+function omodal(title,html,onSave,label){
+ let m=document.getElementById('omodal');if(!m){m=document.createElement('div');m.id='omodal';m.className='modal';document.body.appendChild(m)}
+ m.innerHTML=`<div class="dlg"><h2>${title}</h2>${html}<div class="acts"><button data-c>Cancel</button><button class="p" data-s>${label||'Save'}</button></div></div>`;
+ m.classList.add('show');
+ m.querySelector('[data-c]').onclick=()=>m.classList.remove('show');
+ m.onclick=e=>{if(e.target===m)m.classList.remove('show')};
+ m.querySelector('[data-s]').onclick=()=>{if(onSave(m)!==false)m.classList.remove('show')};
+ const f=m.querySelector('input,select');if(f)f.focus()}
+const optsH=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('');
+const done=msg=>{syncOfficeDim();paintOffices();toast(msg)};
+function paintOffices(){const m=document.getElementById('main'),y=m.scrollTop;m.innerHTML=officesRoute(location.hash.slice(1));m.scrollTop=y}
+function officeForm(o){
+ omodal(o?'Edit Office':'Add Office',`<label>Office name *</label><input id="o-name" value="${o?esc(o.name):''}" placeholder="e.g. Gwalior">
+  <div class="row"><div style="flex:1"><label>Office head</label><select id="o-head">${optsH(HEADS,o?o.head:'NA')}</select></div><div style="flex:1"><label>Currency</label><select id="o-cur">${optsH(['INR','USD','EUR'],o?o.cur:'INR')}</select></div></div>`,
+ m=>{const n=m.querySelector('#o-name').value.trim();if(!n){toast('Enter an office name');return false}
+  if(OFFICES.some(x=>x!==o&&x.status!=='deleted'&&x.name.toLowerCase()===n.toLowerCase())){toast('An office with this name already exists');return false}
+  const head=m.querySelector('#o-head').value,cur=m.querySelector('#o-cur').value;
+  if(o){Object.assign(o,{name:n,head,cur});done('Office updated')}
+  else{OFFICES.push({id:'OFF-'+String(OFFICES.length+1).padStart(3,'0'),name:n,head,cur,prog:'',status:'active'});OS.tab='active';OS.q='';OS.page=Math.ceil(officeList().length/OS.per);done('Office added')}},o?'Save':'Add Office')}
+function nameForm(title,label,cur,dupe,apply){
+ omodal(title,`<label>${label} *</label><input id="n-name" value="${esc(cur)}">`,m=>{const n=m.querySelector('#n-name').value.trim();if(!n){toast('Enter a name');return false}
+  if(n.toLowerCase()!==cur.toLowerCase()&&dupe(n)){toast('This name already exists here');return false}apply(n)},cur?'Save':'Add')}
+function empForm(e,tid){
+ omodal(e?'Edit Employee':'Add Employee',`<label>Full name *</label><input id="e-name" value="${e?esc(e.name):''}"><label>Email *</label><input id="e-mail" value="${e?esc(e.email):''}" placeholder="name@company.com"><label>Designation</label><input id="e-des" value="${e?esc(e.desig):''}" placeholder="e.g. Executive">`,
+ m=>{const n=m.querySelector('#e-name').value.trim(),mail=m.querySelector('#e-mail').value.trim(),des=m.querySelector('#e-des').value.trim()||'Executive';
+  if(!n||!/\S+@\S+\.\S+/.test(mail)){toast('Enter a name and a valid email');return false}
+  if(EMPS.some(x=>x!==e&&x.name.toLowerCase()===n.toLowerCase())){toast('An employee with this name already exists');return false}
+  if(e){Object.assign(e,{name:n,email:mail,desig:des});done('Employee updated')}
+  else{const k=EMPS.length;EMPS.push({id:'EMP-'+String(k+1).padStart(4,'0'),team:tid,name:n,code:'EGE'+String(1000+k).padStart(4,'0'),email:mail,desig:des});done('Employee added')}},e?'Save':'Add Employee')}
+function confirmDel(what,onYes){omodal('Delete '+what+'?','<p class="sub" style="line-height:1.6">This also removes everything inside it. This cannot be undone in the prototype.</p>',()=>{onYes()},'Delete')}
+function delDept(id){const ts=TEAMS.filter(t=>t.dept===id).map(t=>t.id);for(let i=EMPS.length-1;i>=0;i--)if(ts.includes(EMPS[i].team))EMPS.splice(i,1);for(let i=TEAMS.length-1;i>=0;i--)if(TEAMS[i].dept===id)TEAMS.splice(i,1);DEPTS.splice(DEPTS.findIndex(d=>d.id===id),1)}
+function delTeam(id){for(let i=EMPS.length-1;i>=0;i--)if(EMPS[i].team===id)EMPS.splice(i,1);TEAMS.splice(TEAMS.findIndex(t=>t.id===id),1)}
+
+function closeKmenu(){const k=document.getElementById('kmenu');if(k)k.remove()}
+function kmenu(btn,kind,id){
+ closeKmenu();const k=document.createElement('div');k.id='kmenu';k.className='kmenu';
+ let items=[['edit','Edit'],['del','Delete']];
+ if(kind==='off'){const o=offOf(id);items=o.status==='active'?[['edit','Edit'],['inactive','Deactivate'],['deleted','Delete']]:o.status==='inactive'?[['edit','Edit'],['active','Activate'],['deleted','Delete']]:[['active','Restore']]}
+ k.innerHTML=items.map(([a,l])=>`<button data-k="${a}" class="${a==='del'||a==='deleted'?'dng':''}">${l}</button>`).join('');
+ document.body.appendChild(k);const r=btn.getBoundingClientRect();k.style.top=(r.bottom+window.scrollY+4)+'px';k.style.left=Math.max(8,r.right-k.offsetWidth)+'px';
+ k.onclick=e=>{const a=e.target.dataset.k;if(!a)return;closeKmenu();menuAction(kind,id,a)}}
+function menuAction(kind,id,a){
+ if(kind==='off'){const o=offOf(id);if(a==='edit')return officeForm(o);o.status=a;return done(a==='deleted'?'Office deleted':a==='inactive'?'Office deactivated':'Office activated')}
+ if(kind==='dep'){const d=depOf(id);if(a==='edit')return nameForm('Edit Department','Department name',d.name,n=>DEPTS.some(x=>x!==d&&x.office===d.office&&x.name.toLowerCase()===n.toLowerCase()),n=>{d.name=n;done('Department updated')});
+  return confirmDel('department',()=>{delDept(id);done('Department deleted')})}
+ if(kind==='team'){const t=teamOf(id);if(a==='edit')return nameForm('Edit Team','Team name',t.name,n=>TEAMS.some(x=>x!==t&&x.dept===t.dept&&x.name.toLowerCase()===n.toLowerCase()),n=>{t.name=n;done('Team updated')});
+  return confirmDel('team',()=>{delTeam(id);done('Team deleted')})}
+ const e=EMPS.find(x=>x.id===id);if(a==='edit')return empForm(e);
+ confirmDel('employee',()=>{EMPS.splice(EMPS.indexOf(e),1);done('Employee removed')})}
+
+function bindOffices(){
+ const m=document.getElementById('main');
+ m.onclick=e=>{
+  const t=e.target.closest('[data-ot],[data-op],[data-oa]');if(!t)return;
+  if(t.dataset.ot){OS.tab=t.dataset.ot;OS.page=1;paintOffices();return}
+  if(t.dataset.op){OS.page=+t.dataset.op;paintOffices();return}
+  const a=t.dataset.oa,id=t.dataset.id,kind=t.dataset.kind;
+  if(a==='view'){OS.view=OS.view==='list'?'card':'list';paintOffices()}
+  else if(a==='menu'){e.stopPropagation();kmenu(t,kind,id)}
+  else if(a==='add')officeForm(null);
+  else if(a==='dept')location.hash='org-offices/'+id;
+  else if(a==='teams'){const d=depOf(id);location.hash=`org-offices/${d.office}/${d.id}`}
+  else if(a==='emps'){const tm=teamOf(id),d=depOf(tm.dept);location.hash=`org-offices/${d.office}/${d.id}/${tm.id}`}
+  else if(a==='assign'){const x=kind==='off'?offOf(id):kind==='dep'?depOf(id):teamOf(id);
+   omodal('Assign Programme · '+esc(x.name),`<label>Programme</label><select id="o-prog"><option value="">None</option>${PROGRAMMES.map(p=>`<option ${x.prog===p?'selected':''}>${p}</option>`).join('')}</select>`,mm=>{x.prog=mm.querySelector('#o-prog').value;paintOffices();toast(x.prog?'Programme assigned':'Programme removed')},'Assign')}
+  else if(a==='adddept')nameForm('Add Department','Department name','',n=>DEPTS.some(x=>x.office===id&&x.name.toLowerCase()===n.toLowerCase()),n=>{DEPTS.push({id:'DEP-'+String(DEPTS.length+1).padStart(3,'0')+'-'+Date.now()%1000,office:id,name:n,prog:''});done('Department added')});
+  else if(a==='addteam')nameForm('Add Team','Team name','',n=>TEAMS.some(x=>x.dept===id&&x.name.toLowerCase()===n.toLowerCase()),n=>{TEAMS.push({id:'TEAM-'+String(TEAMS.length+1).padStart(3,'0')+'-'+Date.now()%1000,dept:id,name:n,prog:''});done('Team added')});
+  else if(a==='addemp')empForm(null,id);
+  else if(a==='csv'){const csv='Name,Head,Currency,Programme,Status\n'+officeList().map(x=>[x.name,x.head,x.cur,x.prog,x.status].map(v=>`"${v}"`).join(',')).join('\n');
+   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));l.download='offices.csv';l.click()}};
+ m.oninput=e=>{if(e.target.id!=='oq')return;OS.q=e.target.value;OS.page=1;const pos=e.target.selectionStart;paintOffices();const n=document.getElementById('oq');n.focus();n.setSelectionRange(pos,pos)};
+}
+document.addEventListener('click',closeKmenu);
+</script>
+<script>
+/* =====================================================================
+   Parent-Child + Parallel (composite) budgets, type-driven field schemas
+   ===================================================================== */
+const BTYPES=[
+ {id:'annual',n:'Annual Fixed',d:'One cap for a fixed financial period. Classic departmental or entity budget.',use:'Admin, departmental opex'},
+ {id:'phased',n:'Periodic / Phased',d:'Annual cap split into months or quarters, with optional carry-forward.',use:'Seasonal or phased spend'},
+ {id:'project',n:'Project / WBS',d:'Parent project budget capped across WBS and activity child budgets.',use:'Programs, capital projects'},
+ {id:'capopex',n:'Capex / Opex',d:'Separates capital and operating spend with different approval and consumption rules.',use:'Asset vs running cost'},
+ {id:'category',n:'Category / Commodity',d:'Cap per spend category such as IT hardware, facilities or services.',use:'Category-managed sourcing'},
+ {id:'vendor',n:'Vendor / Contract',d:'Cap tied to a vendor or blanket PO / contract value; tracks drawdown.',use:'Blanket POs, rate contracts'},
+ {id:'rolling',n:'Rolling Forecast',d:'A window that moves forward each month and is re-forecast.',use:'Volatile or fast-growing spend'},
+ {id:'zbb',n:'Zero-Based',d:'Starts at zero each period; every line needs a justification before it is funded.',use:'Cost-reset programs'},
+ {id:'flex',n:'Flexible / Soft Limit',d:'Warns at thresholds and allows overrun with approval instead of blocking.',use:'Teams that need agility'},
+];
+/* Field schema per budget type.
+   s = where it is captured:  't' template only (rule)  ·  'b' budget only (data point)  ·  'tb' default in template, editable per budget */
+const F=(k,l,kind,s,o={})=>({k,l,kind,s,...o});
+const FIELDS={
+ annual:[F('fy','Financial year','select','tb',{o:['Apr – Mar','Jan – Dec'],d:'Apr – Mar'}),F('unused','Unused balance at period end','select','tb',{o:['Lapse','Carry forward','Return to parent'],d:'Lapse'}),F('rev','Allow mid-period revision','check','t',{d:true,h:'Changes go through the budget amendment flow'})],
+ phased:[F('phasing','Phasing period','select','t',{o:['MONTHLY','QUARTERLY'],d:'MONTHLY'}),F('profile','Phasing profile','select','tb',{o:['Equal','Front-loaded','Back-loaded'],d:'Equal'}),F('carry','Carry forward unused to next period','check','t'),F('borrow','Allow borrowing from next period','check','t',{h:'Overspend in a period is adjusted against the next one'})],
+ project:[F('parentcap','Parent caps children','check','t',{d:true}),F('realloc','Allow reallocation between children','check','t',{d:true,h:'Moves need approval'}),F('cont','Contingency reserve %','number','tb',{d:5,h:'Held back at the parent, not distributed to children'}),F('pm','Project manager','text','b',{p:'e.g. Kailash Dedhia'}),F('fund','Funding source','select','b',{o:['Internal','CSR Grant','Donor','Mixed'],d:'Internal'}),F('sanc','Sanction / approval reference','text','b')],
+ capopex:[F('nature','Spend nature','select','tb',{o:['Opex','Capex'],d:'Opex'}),F('assetclass','Asset class','select','tb',{o:['IT equipment','Furniture','Vehicles','Buildings','Software'],d:'IT equipment'}),F('thr','Capitalisation threshold (INR)','number','t',{d:50000,h:'Items above this are treated as capex'}),F('capappr','Extra approval above (INR)','number','t',{d:500000}),F('life','Useful life (years)','number','b',{d:5}),F('capcode','Capex project code','text','b')],
+ category:[F('commodity','Commodity / UNSPSC code','text','tb'),F('catalog','Require catalogue purchases','check','t',{h:'Spend must go through the approved vendor catalogue'}),F('pref','Preferred-vendor spend target %','number','tb',{d:70}),F('mgr','Category manager','text','b'),F('save','Savings target %','number','b',{d:5})],
+ vendor:[F('contract','Require contract / PO reference','check','t'),F('multipo','Allow multiple POs against this budget','check','t',{d:true}),F('util','Alert at contract utilisation %','number','tb',{d:80}),F('ref','Contract / PO reference','text','b',{r:'contract'}),F('cval','Contract value (INR)','number','b'),F('terms','Payment terms','select','b',{o:['Net 30','Net 45','Net 60','Advance'],d:'Net 30'}),F('cend','Contract end date','date','b')],
+ rolling:[F('window','Rolling window (months)','select','tb',{o:['6','12','18','24'],d:'12'}),F('refc','Re-forecast frequency','select','t',{o:['Monthly','Quarterly'],d:'Monthly'}),F('lock','Lock closed periods','check','t',{d:true}),F('base','Forecast baseline','select','b',{o:['Last 12 months actuals','Prior budget','Manual'],d:'Last 12 months actuals'}),F('nextrf','Next re-forecast date','date','b')],
+ zbb:[F('justify','Require line-level justification','check','t',{d:true}),F('lvls','Approval levels','select','tb',{o:['1','2','3'],d:'2'}),F('attach','Mandatory supporting document','check','t'),F('just','Business justification','textarea','b',{r:true}),F('roi','Expected benefit / ROI','text','b'),F('prio','Priority','select','b',{o:['Must-have','Should-have','Nice-to-have'],d:'Must-have'})],
+ flex:[F('tol','Overrun tolerance %','number','tb',{d:10}),F('approver','Overrun approver','select','tb',{o:['Budget owner','Finance head','CFO'],d:'Finance head'}),F('maxover','Max overrun amount (INR)','number','t'),F('reason','Overrun reason mandatory','check','t',{d:true}),F('cushion','Management reserve %','number','b',{d:0})],
+};
+const COMMON=[F('owner','Budget owner','text','b',{p:'e.g. Kailash Dedhia'})];
+const fieldsOf=type=>[...(FIELDS[type]||[]),...COMMON];
+const defaultsFor=type=>Object.fromEntries((FIELDS[type]||[]).filter(f=>f.d!==undefined).map(f=>[f.k,f.d]));
+const BASIS=[['invoice','Invoice only','Budget is consumed when an invoice is booked'],['po','PO + Invoice','Open POs are committed against the budget'],['pr','PR + PO + Invoice','Full encumbrance from purchase request onward']];
+
+/* ---------- dimension catalogue ----------
+   g: org | biz | cus     nat: natural parent dimension     sub: system label */
+const DIMS={
+ 'Entity':{g:'org',nat:null},'Office':{g:'org',nat:'Entity'},'Department':{g:'org',nat:'Office'},'Team':{g:'org',nat:'Department'},'Employee':{g:'org',nat:'Team'},
+ 'Vendor':{g:'org',nat:'Entity'},'Project':{g:'org',nat:null},'WBS Item':{g:'org',nat:'Project'},'Activity':{g:'org',nat:'WBS Item'},
+ 'Vendor Category':{g:'biz',nat:null,sub:'Accounting Group'},'Vendor Service':{g:'biz',nat:'Vendor Category',sub:'Accounting Ledger'},'Item':{g:'biz',nat:'Vendor Service'},
+ 'Super Category':{g:'biz',nat:null},'Expense Category':{g:'biz',nat:'Super Category'},'Expense Service':{g:'biz',nat:'Expense Category'},
+ 'Cost Centre':{g:'cus',nat:null},'Region':{g:'cus',nat:null},'Funding Source':{g:'cus',nat:null},
+};
+const GNAME={org:'Organisation',biz:'Business',cus:'Custom table'};
+const VAL={};
+function V(d,p,names){(VAL[d]=VAL[d]||[]);names.forEach(n=>{const nat=DIMS[d].nat;let anc={};if(nat&&p){const po=VAL[nat].find(x=>x.n===p);anc={...(po?po.anc:{}),[nat]:p}}VAL[d].push({n,anc})})}
+V('Entity',null,['Educate Girls Foundation','Educate Girls Trust']);
+syncOfficeDim();
+V('Vendor','Educate Girls Foundation',['Staples India','Dell India','Urban Caterers']);V('Vendor','Educate Girls Trust',['Print House']);
+V('Project',null,['Test Budget Ujj','Project Office Cost - Sitapur','Project Office Cost - Shahjahanpur']);
+V('WBS Item','Test Budget Ujj',['Test WBS Ujj','Test WBS 2 Ujj']);
+V('WBS Item','Project Office Cost - Sitapur',['Food and refreshment - Sitapur','Stationeries - Sitapur','Dongle Reimbursement - Sitapur']);
+V('WBS Item','Project Office Cost - Shahjahanpur',['Food and refreshment - Shahjahanpur','Stationeries - Shahjahanpur']);
+V('Activity','Test WBS Ujj',['Activity 1','Activity 2']);V('Activity','Food and refreshment - Sitapur',['Block meetings','Training sessions']);V('Activity','Stationeries - Sitapur',['Notebooks','Printing']);
+V('Vendor Category',null,['IT Hardware','Facilities','Catering']);
+V('Vendor Service','IT Hardware',['Laptops & Desktops','Networking','AMC']);V('Vendor Service','Facilities',['Housekeeping','Electricity']);V('Vendor Service','Catering',['Meals','Events']);
+V('Item','Laptops & Desktops',['Dell Latitude','HP ProBook']);V('Item','Networking',['Routers','Switches']);V('Item','AMC',['Annual maintenance']);V('Item','Housekeeping',['Cleaning supplies']);V('Item','Meals',['Daily tiffin']);
+V('Super Category',null,['Facilitation','Administration','Collaterals & TLM-Material']);
+V('Expense Category','Facilitation',['Travel','Field meals']);V('Expense Category','Administration',['Software','Stationery']);V('Expense Category','Collaterals & TLM-Material',['Printing']);
+V('Expense Service','Travel',['Flights','Cab hire']);V('Expense Service','Field meals',['Team lunch']);V('Expense Service','Software',['Licences']);
+V('Cost Centre',null,['CC-100 Programs','CC-200 Finance','CC-300 Operations']);V('Region',null,['North','South']);V('Funding Source',null,['CSR Grant','Donor A']);
+
+const PRESETS=[
+ [['Entity'],['Office'],['Department'],['Team'],['Employee']],[['Entity'],['Vendor']],[['Project'],['WBS Item'],['Activity']],
+ [['Vendor Category'],['Vendor Service'],['Item']],[['Super Category'],['Expense Category'],['Expense Service']],[['Cost Centre'],['Team']],
+ [['Office','Super Category']],[['Office','Super Category'],['Expense Category']],[['Department','Vendor Category']],
+];
+const presetStr=p=>p.map(l=>l.join(' × ')).join(' › ');
+const dlabel=d=>d+(DIMS[d].sub?` (${DIMS[d].sub})`:'');
+const ancestors=d=>{const a=[];let c=DIMS[d].nat;while(c){a.push(c);c=DIMS[c].nat}return a};
+const isNat=(d,q)=>ancestors(d).includes(q);
+const related=(a,b)=>isNat(a,b)||isNat(b,a);
+const dimsOf=g=>Object.keys(DIMS).filter(d=>DIMS[d].g===g);
+const dimsIn=l=>l.dims.filter(p=>p.dim).map(p=>p.dim);
+
+/* groups of dimensions allowed for part k of layer i */
+function allowedFor(L,i,k){
+ const used=[];L.forEach((l,j)=>{if(j<i)used.push(...dimsIn(l))});
+ const sibs=i<L.length?L[i].dims.filter((p,m)=>m!==k&&p.dim).map(p=>p.dim):[];
+ const all=Object.keys(DIMS).filter(d=>!used.includes(d)&&!sibs.includes(d)&&!sibs.some(s=>related(d,s)));
+ if(i===0)return[['Organisation',all.filter(d=>DIMS[d].g==='org')],['Business',all.filter(d=>DIMS[d].g==='biz')],['Custom tables',all.filter(d=>DIMS[d].g==='cus')]].filter(g=>g[1].length);
+ const prev=dimsIn(L[i-1]),anc=prev.flatMap(ancestors),rest=all.filter(d=>!anc.includes(d));
+ const natural=rest.filter(d=>prev.some(p=>isNat(d,p))),custom=rest.filter(d=>DIMS[d].g==='cus'&&!natural.includes(d)),other=rest.filter(d=>!natural.includes(d)&&!custom.includes(d));
+ return[['Natural children of '+prev.join(' × '),natural],['Custom tables',custom],['Other dimensions',other]].filter(g=>g[1].length)}
+/* values of part k in layer i that are valid under the selected values of earlier layers */
+function candidates(L,i,k){
+ const d=L[i].dims[k].dim;if(!d)return[];
+ let all=VAL[d];
+ for(let j=0;j<i;j++)L[j].dims.forEach(q=>{if(q.dim&&isNat(d,q.dim))all=all.filter(v=>q.vals.includes(v.anc[q.dim]))});
+ return all.map(v=>v.n)}
+function prune(L){for(let i=1;i<L.length;i++)L[i].dims.forEach((p,k)=>{const a=candidates(L,i,k);p.vals=p.vals.filter(v=>a.includes(v))})}
+const cart=arrs=>arrs.reduce((a,b)=>a.flatMap(x=>b.map(y=>[...x,y])),[[]]);
+const nlabel=n=>n.parts.map(p=>p.val).join(' × ');
+const ntag=n=>n.parts.map(p=>p.dim).join(' × ');
+function nodesOf(t){
+ const L=t.levels.map(l=>({...l,dims:l.dims.filter(p=>p.dim)}));const out=[];
+ if(!L.length||!L[0].dims.length)return out;
+ cart(L[0].dims.map(p=>p.vals)).forEach(c=>{if(c.length)out.push({i:out.length,lvl:0,parts:L[0].dims.map((p,k)=>({dim:p.dim,val:c[k]})),par:-1,path:[c.join(' × ')]})});
+ let prev=out.slice();
+ for(let l=1;l<L.length&&L[l].dims.length;l++){
+  const cur=[];
+  prev.forEach(p=>{
+   const chain=[];for(let a=p;a;a=a.par>=0?out[a.par]:null)chain.push(a);
+   const per=L[l].dims.map(q=>q.vals.filter(v=>{const vo=VAL[q.dim].find(x=>x.n===v);
+    return chain.every(a=>a.parts.every(ap=>!isNat(q.dim,ap.dim)||(vo&&vo.anc[ap.dim]===ap.val)))}));
+   cart(per).forEach(c=>{if(c.length===L[l].dims.length)cur.push({i:out.length+cur.length,lvl:l,parts:L[l].dims.map((q,k)=>({dim:q.dim,val:c[k]})),par:p.i,path:[...p.path,c.join(' × ')]})})});
+  out.push(...cur);prev=cur}
+ return out}
+const ordered=ns=>{const out=[];const walk=i=>{out.push(ns[i]);ns.forEach(c=>{if(c.par===i)walk(c.i)})};ns.filter(n=>n.par<0).forEach(r=>walk(r.i));return out};
+const chainStr=t=>t.levels.map(l=>dimsIn(l).join(' × ')).join(' › ');
+
+const Ly=(parts,dist)=>({dist:dist||'equal',dims:parts.map(([dim,vals])=>({dim,vals}))});
+let TEMPLATES=[];let tplSeq=41;
+const mkT=(name,desc,type,levels,o={})=>{const{opts,...rest}=o;return{id:'TPL-'+String(tplSeq--).padStart(5,'0'),name,desc,cat:'INVOICE',type,levels,basis:'invoice',period:'ANNUAL',tax:'TAX_EXCLUSIVE',hsType:'RELATIVE',hsPct:100,warn:80,opts:{...defaultsFor(type),...(opts||{})},created:'25-11-2026',...rest}};
+TEMPLATES.push(
+ mkT('Test Budget Ujj','Project budget with WBS children','project',[Ly([['Project',['Test Budget Ujj']]]),Ly([['WBS Item',['Test WBS Ujj','Test WBS 2 Ujj']]])]),
+ mkT('Office × Category Spend Budget','Parallel budget: spend tagged to Office AND Super Category is charged here','category',[Ly([['Office',['Mumbai','Jaipur']],['Super Category',['Facilitation','Administration']]]),Ly([['Expense Category',['Travel','Field meals','Software','Stationery']]],'manual')],{basis:'po',opts:{pref:70}}),
+ mkT('40000-Project Office Cost-SITAPUR','Project office cost by WBS item and activity','project',[Ly([['Project',['Project Office Cost - Sitapur']]]),Ly([['WBS Item',['Food and refreshment - Sitapur','Stationeries - Sitapur','Dongle Reimbursement - Sitapur']]]),Ly([['Activity',['Block meetings','Training sessions','Notebooks','Printing']]],'manual')],{basis:'po'}),
+ mkT('IT Hardware Category Budget','Accounting group to ledger to item','category',[Ly([['Vendor Category',['IT Hardware']]]),Ly([['Vendor Service',['Laptops & Desktops','Networking','AMC']]]),Ly([['Item',['Dell Latitude','HP ProBook','Routers','Switches','Annual maintenance']]],'manual')],{basis:'pr',tax:'TAX_INCLUSIVE',hsType:'ABSOLUTE',created:'12-11-2026'}),
+ mkT('Foundation Opex Budget','Entity to office to department','annual',[Ly([['Entity',['Educate Girls Foundation']]]),Ly([['Office',['Mumbai','Lucknow']]]),Ly([['Department',['Programs · Mumbai','Finance · Mumbai','Programs · Lucknow','Operations · Lucknow']]],'manual')],{created:'02-11-2026'}),
+ mkT('Cost Centre Team Budget','Custom cost centre split by team','annual',[Ly([['Cost Centre',['CC-100 Programs']]]),Ly([['Team',['Field Team · Programs · Mumbai','Field Team · Programs · Lucknow']]])],{created:'20-10-2026'}),
+);
+const btype=id=>BTYPES.find(b=>b.id===id)||BTYPES[0];
+const tplNodes=t=>nodesOf(t);
+const pad2=n=>String(n).padStart(2,'0');
+const isoD=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+const endFor=(s,p)=>{if(!s)return'';const d=new Date(s+'T00:00:00');d.setMonth(d.getMonth()+({ANNUAL:12,'HALF-YEARLY':6,QUARTERLY:3,MONTHLY:1}[p]||12));d.setDate(d.getDate()-1);return isoD(d)};
+const dmy=v=>v?v.split('-').reverse().join('-'):'';
+const money=n=>'INR '+Math.round(+n||0).toLocaleString('en-IN');
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='show';clearTimeout(t._t);t._t=setTimeout(()=>t.className='',2600)}
+
+let W=null,C=null,curR='';
+function newW(){W={step:1,name:'',desc:'',cat:'INVOICE',type:'annual',levels:[Ly([['',[]]])],basis:'invoice',period:'ANNUAL',tax:'TAX_EXCLUSIVE',hsType:'RELATIVE',hsPct:100,warn:80,opts:defaultsFor('annual')}}
+const tplOf=()=>TEMPLATES.find(x=>x.id===C.tpl);
+function newC(id){C={tpl:id||'',amt:'',period:'ANNUAL',start:isoD(new Date()),end:'',hsType:'RELATIVE',hsPct:100,tax:'TAX_EXCLUSIVE',basis:'invoice',alloc:{},x:{}};if(id)applyTpl()}
+function applyTpl(){const t=tplOf();if(!t)return;
+ Object.assign(C,{period:t.period,hsType:t.hsType,hsPct:t.hsPct,tax:t.tax,basis:t.basis,alloc:{}});C.end=endFor(C.start,C.period);
+ C.x={};fieldsOf(t.type).filter(f=>f.s.includes('b')).forEach(f=>{C.x[f.k]=f.s==='tb'&&t.opts[f.k]!==undefined?t.opts[f.k]:(f.d!==undefined?f.d:'')})}
+
+const sel=(o,v)=>o.map(x=>`<option value="${x[0]}" ${x[0]==v?'selected':''}>${x[1]}</option>`).join('');
+const opt=(arr,v)=>arr.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
+function fieldHTML(f,v,attr){
+ if(f.kind==='check')return `<label class="chk"><input type="checkbox" ${attr} ${v?'checked':''}><span><b>${f.l}</b>${f.h?`<small>${f.h}</small>`:''}</span></label>`;
+ const c=f.kind==='select'?`<select ${attr}>${opt(f.o,v)}</select>`:f.kind==='textarea'?`<textarea ${attr} rows="2">${esc(v==null?'':v)}</textarea>`:`<input type="${f.kind}" ${attr} value="${esc(v==null?'':v)}" placeholder="${f.p||''}">`;
+ return `<div class="fld"><label>${f.l}${f.r?' *':''}</label>${c}${f.h?`<small class="fh">${f.h}</small>`:''}</div>`}
+
+/* ---------- structure preview ---------- */
+function preview(t,title){
+ const ns=ordered(tplNodes(t)),bt=btype(t.type),nm=esc(t.name||'Untitled template'),cap=30;
+ const lv=t.levels.filter(l=>dimsIn(l).length).length,par=ns.filter(n=>n.lvl===0).length;
+ return `<div class="pv"><h4>${title||'Structure preview'}</h4>
+ ${ns.length?`<div class="tree">${ns.slice(0,cap).map(n=>`<div class="node ${n.lvl?'kid':'root'}" style="margin-left:${n.lvl*18}px"><div class="nh"><span>${n.parts.map(p=>`<i class="dt">${p.dim}</i><b>${esc(p.val)}</b>`).join('<em class="x">×</em>')}</span><span class="pill ${n.lvl?'c':''}">${n.lvl?'L'+(n.lvl+1):'PARENT'}</span></div></div>`).join('')}${ns.length>cap?`<p class="hint">+ ${ns.length-cap} more budgets</p>`:''}</div>
+ <p class="hint"><b>${ns.length} budget${ns.length>1?'s':''}</b> across ${lv} layer${lv>1?'s':''} will be created from <b>${nm}</b>${par>1?` (${par} parent budgets)`:''}. Each parent amount is distributed among its children.</p>`
+ :'<p class="hint">Choose a parent dimension to see the budget structure.</p>'}
+ <ul class="meta"><li><span>Budget type</span>${bt.n}</li><li><span>Category</span>${t.cat}</li><li><span>Consumption</span>${BASIS.find(b=>b[0]===t.basis)[1]}</li><li><span>Period</span>${t.period}</li><li><span>Limit</span>${t.hsType==='NONE'?'Warn only':t.hsType+' · '+t.hsPct+'%'}</li></ul></div>`}
+
+/* ---------- Template wizard ---------- */
+function stepBasics(){return `
+ <div class="card2"><h3>Template details</h3>
+  <div class="row"><div class="fld"><label>Template name *</label><input data-t="name" value="${esc(W.name)}" placeholder="e.g. Project Office Cost - Sitapur"></div>
+  <div class="fld sm"><label>Category</label><select data-f="cat">${sel([['INVOICE','Invoice (Procurement)'],['TRAVEL','Travel'],['EXPENSE','Expense']],W.cat)}</select></div></div>
+  <div class="fld"><label>Description</label><input data-t="desc" value="${esc(W.desc)}" placeholder="What is this template used for?"></div></div>
+ <div class="card2"><h3>Budget type</h3><p class="sub">The type decides which rules and data points the template and its budgets capture.</p>
+  <div class="types">${BTYPES.map(b=>`<button class="type ${W.type===b.id?'on':''}" data-a="type" data-v="${b.id}"><b>${b.n}</b><span>${b.d}</span><em>Best for: ${b.use}</em></button>`).join('')}</div></div>`}
+
+function dimOptions(i,k){
+ const L=W.levels,cur=L[i].dims[k].dim;
+ return `<option value="">Select dimension</option>`+allowedFor(L,i,k).map(g=>`<optgroup label="${g[0]}">${g[1].map(d=>`<option value="${d}" ${d===cur?'selected':''}>${dlabel(d)}</option>`).join('')}</optgroup>`).join('')}
+function levelCard(l,i){
+ const L=W.levels,last=i===L.length-1,multi=l.dims.length>1;
+ const canAdd=l.dims.every(p=>p.dim)&&allowedFor(L,i,l.dims.length).length>0;
+ const parts=l.dims.map((p,k)=>{
+  const cand=p.dim?candidates(L,i,k):[];
+  const filt=i>0&&p.dim&&L.slice(0,i).some(q=>q.dims.some(z=>z.dim&&isNat(p.dim,z.dim)));
+  return `${k?'<div class="joiner"><span>×</span><small>and</small></div>':''}<div class="part"><div class="pt"><select class="dimsel" data-lv="${i}|${k}">${dimOptions(i,k)}</select>${multi?`<button class="lnk" data-a="rmpart" data-v="${i}|${k}" title="Remove dimension">✕</button>`:''}</div>
+  ${p.dim?`<div class="lvt"><small>${GNAME[DIMS[p.dim].g]} · ${p.vals.length} of ${cand.length} selected${filt?' · filtered by layers above':''}</small><button class="lnk" data-a="lall" data-v="${i}|${k}">${p.vals.length===cand.length&&cand.length?'Clear':'Select all'}</button></div>
+  <div class="chips">${cand.length?cand.map(x=>`<button class="chip ${p.vals.includes(x)?'on':''}" data-a="lval" data-v="${i}|${k}|${esc(x)}">${esc(x)}</button>`).join(''):'<span class="sub">No values yet. Add one below.</span>'}
+  <span class="addv"><input id="add-${i}-${k}" placeholder="+ add new"><button data-a="addval" data-v="${i}|${k}">Add</button></span></div>`:''}</div>`}).join('');
+ return `<div class="lvl"><div class="lvh"><span class="lvn">${i+1}</span><div><b>${i===0?'Parent layer':'Child layer'}${multi?' · parallel':''}</b><small>${i===0?'The budget that gets distributed':'Child of '+dimsIn(L[i-1]).join(' × ')}</small></div>
+  ${i>0?`<select class="dist" data-ld="${i}" title="How the parent amount is split"><option value="equal" ${l.dist==='equal'?'selected':''}>Split equally (editable)</option><option value="manual" ${l.dist==='manual'?'selected':''}>Enter manually</option></select>`:''}
+  ${i>0&&last?`<button class="lnk" data-a="rmlvl" data-v="${i}" title="Remove layer">✕</button>`:''}</div>
+  <div class="lvb">${parts}
+  ${multi?`<div class="par-note">Parallel budget: an expense is charged to this budget when it matches <b>all</b> of ${dimsIn(l).join(' × ')}.</div>`:''}
+  ${canAdd?`<button class="lnk comb" data-a="addpart" data-v="${i}">+ Combine with another dimension</button>`:''}</div></div>`}
+function stepHier(){
+ const L=W.levels,lastOK=L[L.length-1].dims.every(p=>p.dim);
+ const groups=lastOK?allowedFor(L,L.length,0):[];
+ const addUI=lastOK?(groups.length?`<div class="addlvl"><span>Add child layer under <b>${dimsIn(L[L.length-1]).join(' × ')}</b></span><select id="nl">${groups.map(g=>`<optgroup label="${g[0]}">${g[1].map(d=>`<option value="${d}">${dlabel(d)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn sm out" data-a="addlvl">+ Add layer</button></div>`:'<p class="sub">No further layers available.</p>'):'';
+ return `<div class="callout"><b>Define the parent layer, then add its children.</b> A layer can be a single dimension, or a <b>combination of two or more dimensions</b> (for example Office × Super Category). With a combination, any expense that matches all of its dimensions is charged to that budget. Each child layer only offers dimensions that make sense under the layer above.</div>
+ <div class="card2"><h3>Quick start</h3><p class="sub">Start from a standard hierarchy, then adjust.</p><div class="chips" style="margin:0">${PRESETS.map((p,i)=>`<button class="chip pre ${p.some(l=>l.length>1)?'par':''}" data-a="preset" data-v="${i}">${presetStr(p)}</button>`).join('')}</div></div>
+ <div class="card2"><h3>Budget hierarchy</h3><p class="sub">Typical chains: Entity › Office › Department › Team › Employee · Entity › Vendor · Project › WBS Item › Activity · Vendor Category › Vendor Service › Item. Custom tables such as Cost Centre can sit above or below any layer.</p>
+ <div class="lvls">${L.map(levelCard).join('')}</div>${addUI}</div>`}
+
+function stepControls(){
+ const bt=btype(W.type),tf=fieldsOf(W.type).filter(f=>f.s.includes('t')),bf=fieldsOf(W.type).filter(f=>f.s==='b');
+ return `<div class="card2"><h3>Budget defaults</h3><p class="sub">Used as defaults when a budget is created from this template.</p>
+  <div class="row"><div class="fld"><label>Period type</label><select data-f="period">${opt(['ANNUAL','HALF-YEARLY','QUARTERLY','MONTHLY'],W.period)}</select></div>
+  <div class="fld"><label>Tax type</label><select data-f="tax">${sel([['TAX_EXCLUSIVE','Tax exclusive'],['TAX_INCLUSIVE','Tax inclusive'],['ONLY_TAX','Only tax']],W.tax)}</select></div></div>
+  <div class="fld"><label>What consumes the budget?</label><div class="seg">${BASIS.map(b=>`<button class="${W.basis===b[0]?'on':''}" data-a="basis" data-v="${b[0]}"><b>${b[1]}</b><small>${b[2]}</small></button>`).join('')}</div></div></div>
+ <div class="card2"><h3>Spend control</h3>
+  <div class="row"><div class="fld"><label>Hard stop type</label><select data-f="hsType">${sel([['ABSOLUTE','Absolute – block at 100%'],['RELATIVE','Relative – block at custom %'],['NONE','None – warn only']],W.hsType)}</select></div>
+  <div class="fld sm"><label>Hard stop %</label><input type="number" data-t="hsPct" value="${W.hsPct}" ${W.hsType!=='RELATIVE'?'disabled':''}></div>
+  <div class="fld sm"><label>Warn at %</label><input type="number" data-t="warn" value="${W.warn}"></div></div></div>
+ <div class="card2"><h3>${bt.n} rules</h3><p class="sub">Rules and defaults specific to this budget type. They are saved in the template and applied to every budget created from it.</p>
+  <div class="fgrid">${tf.map(f=>fieldHTML(f,W.opts[f.k],`data-opt="${f.k}"`)).join('')}</div>
+  ${bf.length?`<div class="reuse"><b>Captured when each budget is created:</b> ${bf.map(f=>f.l).join(' · ')}</div>`:''}</div>`}
+function stepper(steps,cur,act){return `<div class="stepper">${steps.map((s,i)=>`<button class="${i+1===cur?'on':''} ${i+1<cur?'done':''}" data-a="${act}" data-v="${i+1}"><span>${i+1<cur?'✓':i+1}</span>${s}</button>`).join('')}</div>`}
+function wizTpl(){
+ const body=[stepBasics,stepHier,stepControls][W.step-1]();
+ return `<div class="page"><a class="back" href="#budget">← Budget Management</a><h1>Create Template</h1>
+ ${stepper(['Basics & type','Parent-child hierarchy','Controls & type rules'],W.step,'step')}
+ <div class="wz"><div class="wz-main">${body}</div><div class="wz-side">${preview(W)}</div></div>
+ <div class="wz-foot"><button class="ghost" data-a="back" ${W.step===1?'disabled':''}>Back</button>
+ ${W.step<3?'<button class="btn sm" data-a="next">Continue</button>':'<button class="btn sm" data-a="saveT">Create Template</button>'}</div></div>`}
+
+/* ---------- Budget wizard (tree allocation) ---------- */
+const kidsOf=(ns,i)=>ns.filter(c=>c.par===i);
+const split=(a,n)=>Array.from({length:n},(_,k)=>Math.floor(a/n)+(k===0?a-Math.floor(a/n)*n:0));
+const reserve=(n,t)=>n.lvl===0&&t.type==='project'?(+C.alloc[n.i]||0)*(+C.x.cont||0)/100:0;
+function fill(){
+ const t=tplOf();if(!t)return;const ns=tplNodes(t),amt=+C.amt||0,roots=ns.filter(n=>n.lvl===0);
+ C.alloc={};if(!roots.length)return;split(amt,roots.length).forEach((v,k)=>C.alloc[roots[k].i]=v);
+ ns.forEach(n=>{const ch=kidsOf(ns,n.i);if(ch.length&&t.levels[n.lvl+1].dist==='equal'){const dist=(C.alloc[n.i]||0)-Math.round(reserve(n,t));split(dist,ch.length).forEach((v,k)=>C.alloc[ch[k].i]=v)}})}
+const rootTotal=ns=>ns.filter(n=>n.lvl===0).reduce((a,n)=>a+(+C.alloc[n.i]||0),0);
+function phaseHTML(t){
+ const q=t.opts.phasing==='QUARTERLY',n=q?4:12,amt=+C.amt||0,prof=C.x.profile||'Equal';
+ const w=Array.from({length:n},(_,i)=>prof==='Front-loaded'?n-i:prof==='Back-loaded'?i+1:1),sw=w.reduce((a,b)=>a+b,0);
+ const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const s=C.start?new Date(C.start+'T00:00:00').getMonth():0;
+ return `<div class="phase">${w.map((x,i)=>`<div><small>${q?'Q'+(i+1):m[(s+i)%12]}</small><b>${money(amt*x/sw)}</b></div>`).join('')}</div>`}
+function wizBud(){
+ const t=tplOf(),ns=t?tplNodes(t):[];
+ const bf=t?fieldsOf(t.type).filter(f=>f.s.includes('b')).map(f=>f.r&&f.r!==true?{...f,r:!!t.opts[f.r]}:f):[];
+ return `<div class="page"><a class="back" href="#budget">← Budget Management</a><h1>Create Budget</h1>
+ <p class="sub" style="margin:4px 0 22px">One form creates the parent budget and every child budget in the hierarchy.</p>
+ <div class="wz"><div class="wz-main">
+  <div class="card2"><h3>1 · Template</h3>
+   <div class="fld"><label>Budget template *</label><select data-f="tpl"><option value="">Select a template</option>${TEMPLATES.map(a=>`<option value="${a.id}" ${a.id===C.tpl?'selected':''}>${esc(a.name)} · ${chainStr(a)}</option>`).join('')}</select></div>
+   <p class="hint" style="margin:6px 0 0">Only parent templates are listed. Child budgets are generated from the hierarchy.</p>
+   ${t?`<div class="tplinfo"><span class="pill">${btype(t.type).n}</span><span class="pill c">${t.cat}</span><span class="pill c">${chainStr(t)}</span><span class="pill c">${ns.length} budgets</span></div>`:''}</div>
+  ${t?`<div class="card2"><h3>2 · Period & amount</h3>
+   <div class="row"><div class="fld"><label>Period type</label><select data-f="period">${opt(['ANNUAL','HALF-YEARLY','QUARTERLY','MONTHLY'],C.period)}</select></div>
+   <div class="fld"><label>Start date</label><input type="date" data-f="start" value="${C.start}"></div>
+   <div class="fld"><label>End date <em>auto</em></label><input type="date" data-f="end" value="${C.end}"></div></div>
+   <div class="row"><div class="fld"><label>Total budget amount (INR) *</label><input id="amtin" type="number" data-t="amt" value="${C.amt}" placeholder="e.g. 500000"></div>
+   <div class="fld"><label>Tax type</label><select data-f="tax">${sel([['TAX_EXCLUSIVE','Tax exclusive'],['TAX_INCLUSIVE','Tax inclusive'],['ONLY_TAX','Only tax']],C.tax)}</select></div></div>
+   ${t.type==='phased'?`<label class="lb">Phasing preview (${t.opts.phasing} · ${C.x.profile})</label><div id="phase">${phaseHTML(t)}</div>`:''}</div>
+  <div class="card2"><h3>3 · ${btype(t.type).n} details</h3><p class="sub">Defaults come from the template. Edit them for this budget where needed.</p>
+   <div class="fgrid">${bf.map(f=>fieldHTML(f,C.x[f.k],`data-x="${f.k}"`)).join('')}</div></div>
+  <div class="card2"><h3>4 · Spend control</h3>
+   <div class="fld"><label>What consumes the budget?</label><div class="seg">${BASIS.map(b=>`<button class="${C.basis===b[0]?'on':''}" data-a="cbasis" data-v="${b[0]}"><b>${b[1]}</b><small>${b[2]}</small></button>`).join('')}</div></div>
+   <div class="row"><div class="fld"><label>Hard stop type</label><select data-f="hsType">${sel([['ABSOLUTE','Absolute – block at 100%'],['RELATIVE','Relative – block at custom %'],['NONE','None – warn only']],C.hsType)}</select></div>
+   <div class="fld sm"><label>Hard stop %</label><input type="number" data-t="chs" value="${C.hsPct}" ${C.hsType!=='RELATIVE'?'disabled':''}></div></div></div>
+  <div class="card2"><h3>5 · Distribute the parent amount</h3>
+   <div class="alloc-top"><div id="alsum" class="alsum"></div><div>${ns.length>1?'<button class="lnk" data-a="eqall">Distribute equally</button>':''}<button class="lnk" data-a="clr">Clear</button></div></div>
+   <table class="al"><thead><tr><th>Budget</th><th style="width:170px">Amount (INR)</th><th style="width:60px">Share</th><th style="width:230px">Distributed to children</th></tr></thead><tbody>
+   ${ordered(ns).map(n=>{const hk=kidsOf(ns,n.i).length;return `<tr><td style="padding-left:${n.lvl*22+8}px"><i class="dt">${ntag(n)}</i><b>${esc(nlabel(n))}</b></td><td><input type="number" data-al="${n.i}" value="${C.alloc[n.i]||''}" placeholder="0"></td><td id="sh${n.i}"></td><td>${hk?`<span id="st${n.i}"></span> <button class="lnk" data-a="eqn" data-v="${n.i}">Split equally</button>`:'<span class="sub">–</span>'}</td></tr>`}).join('')}</tbody></table></div>`:''}
+ </div><div class="wz-side">${t?preview(t,'Budget structure'):'<div class="pv"><h4>Budget structure</h4><p class="hint">Select a template to preview the parent and child budgets.</p></div>'}</div></div>
+ <div class="wz-foot"><a class="ghost" href="#budget" style="text-decoration:none;display:inline-block">Cancel</a><button class="btn sm" data-a="saveB" ${t?'':'disabled'}>Create ${ns.length>1?ns.length+' Budgets':'Budget'}</button></div></div>`}
+function updAlloc(){
+ const t=tplOf();if(!t)return;const ns=tplNodes(t),tot=rootTotal(ns);
+ C.amt=tot||C.amt;const ai=document.getElementById('amtin');if(ai&&document.activeElement!==ai)ai.value=tot||'';
+ const a=document.getElementById('alsum');if(a)a.innerHTML=`<span>Total budget <b>${money(tot)}</b></span>`;
+ ns.forEach(n=>{const v=+C.alloc[n.i]||0,par=n.par>=0?(+C.alloc[n.par]||0):tot;
+  const sh=document.getElementById('sh'+n.i);if(sh)sh.textContent=par?Math.round(v/par*100)+'%':'–';
+  const ch=kidsOf(ns,n.i),st=document.getElementById('st'+n.i);
+  if(st){const s=ch.reduce((q,c)=>q+(+C.alloc[c.i]||0),0),res=reserve(n,t),left=v-res-s;st.className=left<0?'bad':'';st.innerHTML=left<0?`Over by <b>${money(-left)}</b>`:`<b>${money(s)}</b> · left ${money(left)}${res?` <small>(reserve ${money(res)})</small>`:''}`}});
+ const p=document.getElementById('phase');if(p)p.innerHTML=phaseHTML(t)}
+
+/* ---------- Budget detail ---------- */
+const tagsHTML=s=>s.split(' × ').map(p=>{const k=p.indexOf(': ');return `<i class="dt">${esc(p.slice(0,k))}</i><b>${esc(p.slice(k+2))}</b>`}).join('<em class="x">×</em>');
+function viewBud(code){
+ const b=BUDGETS.find(x=>x.code===code);if(!b)return'<div class="page"><a class="back" href="#budget">← Budget Management</a><div class="empty">Budget not found</div></div>';
+ const rows=[];const walk=(c,d)=>BUDGETS.filter(k=>k.parent===c).forEach(k=>{rows.push([k,d]);walk(k.code,d+1)});walk(code,0);
+ const direct=BUDGETS.filter(k=>k.parent===code).reduce((a,k)=>a+k.amt,0);
+ const xf=b.type&&b.x?fieldsOf(b.type).filter(f=>f.s.includes('b')&&b.x[f.k]!==undefined&&b.x[f.k]!==''):[];
+ return `<div class="page"><a class="back" href="#budget">← Budget Management</a><h1>${esc(b.name)}</h1><div class="sub" style="margin-top:6px">${b.code} ${b.type?`· <span class="pill">${btype(b.type).n}</span>`:''}</div>
+ ${b.dimLabel?`<div class="scopebar"><small>Charged when an expense matches</small><div>${tagsHTML(b.dimLabel)}</div></div>`:''}
+ <div class="stats"><div><small>Budget amount</small><b>${money(b.amt)}</b></div><div><small>Used</small><b>${money(b.used)}</b></div><div><small>Distributed to children</small><b>${money(direct)}</b></div><div><small>Period</small><b>${b.s} → ${b.e}</b></div></div>
+ <div class="card2"><h3>Controls</h3><ul class="meta wide"><li><span>Period type</span>${b.period}</li><li><span>Tax type</span>${b.tax}</li><li><span>Consumption</span>${b.basis?BASIS.find(x=>x[0]===b.basis)[1]:'Invoice only'}</li><li><span>Limit</span>${b.hsType?(b.hsType==='NONE'?'Warn only':b.hsType+' · '+b.hsPct+'%'):'RELATIVE · 100%'}</li></ul></div>
+ ${xf.length?`<div class="card2"><h3>${btype(b.type).n} details</h3><ul class="meta wide">${xf.map(f=>`<li><span>${f.l}</span>${f.kind==='check'?(b.x[f.k]?'Yes':'No'):esc(b.x[f.k])}</li>`).join('')}</ul></div>`:''}
+ <div class="card2"><h3>Child budgets (${rows.length})</h3>${rows.length?`<table class="al"><thead><tr><th>Child budget</th><th>Code</th><th>Amount</th><th>Used</th><th style="width:160px">Utilisation</th></tr></thead><tbody>${rows.map(([k,d])=>`<tr><td style="padding-left:${d*22+8}px"><a href="#budget/view/${k.code}" style="color:inherit">${k.dimLabel?tagsHTML(k.dimLabel):esc(k.name)}</a></td><td>${k.code}</td><td>${money(k.amt)}</td><td>${money(k.used)}</td><td><div class="bar"><i style="width:${k.amt?Math.min(100,k.used/k.amt*100):0}%"></i></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="padding:30px">No child budgets</div>'}</div></div>`}
+
+/* ---------- Templates tab ---------- */
+function tplCards(q){
+ const l=TEMPLATES.filter(t=>!q||(t.name+t.id).toLowerCase().includes(q.toLowerCase()));
+ if(!l.length)return'<div class="empty">No templates found</div>';
+ return `<div class="grid">${l.map(t=>{const n=tplNodes(t).length,par=t.levels.some(x=>dimsIn(x).length>1);return `<div class="card" style="min-height:0;cursor:default"><div class="head" style="border:0;margin:0;padding:0"><div><h3>${esc(t.name)}</h3><div class="code">${t.id} · ${t.created}</div></div><span class="pill">${btype(t.type).n.toUpperCase()}</span></div>
+ <div class="chain">${t.levels.map(l=>`<span>${dimsIn(l).join(' × ')}</span>`).join('<em>›</em>')}</div>
+ <div class="dates" style="margin:0 0 16px"><span style="background:#eceefb">${t.cat}</span><span style="background:#eceefb">${n} budgets</span>${par?'<span style="background:#e7f6ec">Parallel</span>':''}<span style="background:#eceefb">${BASIS.find(b=>b[0]===t.basis)[1]}</span></div>
+ <button class="btn sm" style="margin:0" data-use="${t.id}">Use template</button></div>`}).join('')}</div>`}
+
+/* ---------- Routing + events ---------- */
+function wizardRoute(r){
+ curR=r;
+ if(r==='budget/template/new'){if(!W)newW();return wizTpl()}
+ if(r.startsWith('budget/new')){if(!C)newC();return wizBud()}
+ if(r.startsWith('budget/view/'))return viewBud(r.slice(12));
+ return''}
+function paint(){const m=$('main'),y=m.scrollTop;m.innerHTML=wizardRoute(curR);m.scrollTop=y;if(curR.startsWith('budget/new'))updAlloc()}
+function seedVals(L,i,k){const c=candidates(L,i,k);return i===0?c.slice(0,L[0].dims.length>1?2:1):c.slice(0,6)}
+function bindWizard(){
+ const m=$('main');if(curR.startsWith('budget/new'))updAlloc();
+ m.onclick=e=>{
+  const u=e.target.closest('[data-use]');if(u){newC(u.dataset.use);location.hash='budget/new';return}
+  const a=e.target.closest('[data-a]');if(!a||a.disabled)return;
+  const v=a.dataset.v,ik=()=>v.split('|').map(Number);
+  switch(a.dataset.a){
+   case'step':W.step=+v;break;
+   case'back':W.step--;break;
+   case'next':
+    if(W.step===1&&!W.name.trim()){toast('Enter a template name');return}
+    if(W.step===2){const L=W.levels;
+     const bad=L.findIndex(l=>l.dims.some(p=>!p.dim));if(bad>-1){toast('Choose a dimension in layer '+(bad+1));return}
+     const bv=L.findIndex(l=>l.dims.some(p=>!p.vals.length));if(bv>-1){toast('Select at least one value in layer '+(bv+1));return}}
+    W.step++;break;
+   case'type':W.type=v;W.opts=defaultsFor(v);W.hsType=v==='flex'?'NONE':(W.hsType==='NONE'?'RELATIVE':W.hsType);break;
+   case'basis':W.basis=v;break;
+   case'cbasis':C.basis=v;break;
+   case'preset':{W.levels=[];PRESETS[+v].forEach((dims,i)=>{W.levels.push(Ly(dims.map(d=>[d,[]])));dims.forEach((_,k)=>{W.levels[i].dims[k].vals=seedVals(W.levels,i,k)})});break}
+   case'lval':{const[i,k]=ik(),x=v.split('|').slice(2).join('|'),p=W.levels[i].dims[k];p.vals=p.vals.includes(x)?p.vals.filter(z=>z!==x):[...p.vals,x];prune(W.levels);break}
+   case'lall':{const[i,k]=ik(),c=candidates(W.levels,i,k),p=W.levels[i].dims[k];p.vals=p.vals.length===c.length?[]:[...c];prune(W.levels);break}
+   case'addval':{const[i,k]=ik(),p=W.levels[i].dims[k],inp=document.getElementById(`add-${i}-${k}`),n=inp&&inp.value.trim();if(!n)return;
+    const nat=DIMS[p.dim].nat;let anc={};
+    if(nat){let pv=null;for(let j=0;j<i;j++)W.levels[j].dims.forEach(q=>{if(q.dim===nat&&q.vals.length)pv=q.vals[0]});if(!pv)pv=VAL[nat][0].n;const po=VAL[nat].find(z=>z.n===pv);anc={...(po?po.anc:{}),[nat]:pv}}
+    if(!VAL[p.dim].some(z=>z.n===n))VAL[p.dim].push({n,anc});p.vals.push(n);prune(W.levels);break}
+   case'addlvl':{const d=document.getElementById('nl').value,i=W.levels.length;W.levels.push(Ly([[d,[]]]));W.levels[i].dims[0].vals=seedVals(W.levels,i,0);break}
+   case'rmlvl':W.levels.splice(+v);break;
+   case'addpart':W.levels[+v].dims.push({dim:'',vals:[]});break;
+   case'rmpart':{const[i,k]=ik();W.levels[i].dims.splice(k,1);W.levels=W.levels.slice(0,i+1);break}
+   case'saveT':saveTemplate();return;
+   case'eqall':fill();break;
+   case'eqn':{const t=tplOf(),ns=tplNodes(t),ch=kidsOf(ns,+v),n=ns[+v];split((+C.alloc[+v]||0)-Math.round(reserve(n,t)),ch.length).forEach((x,k)=>C.alloc[ch[k].i]=x);break}
+   case'clr':C.alloc={};break;
+   case'saveB':saveBudget();return;
+  }
+  paint()};
+ m.onchange=e=>{
+  const t=e.target;
+  if(t.dataset.lv!==undefined){const[i,k]=t.dataset.lv.split('|').map(Number),d=t.value;
+   W.levels=W.levels.slice(0,i+1);W.levels[i].dims[k]={dim:d,vals:[]};
+   if(d)W.levels[i].dims[k].vals=seedVals(W.levels,i,k);paint();return}
+  if(t.dataset.ld!==undefined){W.levels[+t.dataset.ld].dist=t.value;return}
+  const ko=t.dataset.opt,kx=t.dataset.x;
+  if(ko!==undefined||kx!==undefined){const st=ko!==undefined?W.opts:C.x,key=ko!==undefined?ko:kx;
+   if(t.type==='checkbox')st[key]=t.checked;else if(t.tagName==='SELECT'||t.type==='date'){st[key]=t.value;if(t.tagName==='SELECT')paint()}
+   return}
+  if(t.dataset.f&&(t.tagName!=='INPUT'||t.type==='date')){
+   const f=t.dataset.f,tgt=curR==='budget/template/new'?W:C;tgt[f]=t.value;
+   if(tgt===C){if(f==='tpl'){applyTpl();fill()}if(f==='period'||f==='start')C.end=endFor(C.start,C.period)}
+   paint()}};
+ m.oninput=e=>{
+  const t=e.target;
+  if(t.dataset.opt!==undefined&&t.type!=='checkbox'){W.opts[t.dataset.opt]=t.value;return}
+  if(t.dataset.x!==undefined&&t.type!=='checkbox'){C.x[t.dataset.x]=t.value;if(t.dataset.x==='cont'){fill();refreshInputs()}return}
+  if(t.dataset.t){const f=t.dataset.t;
+   if(curR==='budget/template/new')W[f]=t.value;
+   else{if(f==='chs')C.hsPct=t.value;else C[f]=t.value;if(f==='amt'){fill();refreshInputs()}}}
+  if(t.dataset.al!==undefined){C.alloc[t.dataset.al]=t.value;updAlloc()}};
+}
+function refreshInputs(){const t=tplOf();if(!t)return;tplNodes(t).forEach(n=>{const e=document.querySelector(`[data-al="${n.i}"]`);if(e&&document.activeElement!==e)e.value=C.alloc[n.i]||''});updAlloc()}
+function saveTemplate(){
+ const L=W.levels;
+ if(!W.name.trim()||L.some(l=>l.dims.some(p=>!p.dim||!p.vals.length))){toast('Complete the name and hierarchy first');return}
+ const t={...W,id:'TPL-'+String(TEMPLATES.length+37).padStart(5,'0'),created:dmy(isoD(new Date()))};delete t.step;
+ TEMPLATES.unshift(t);W=null;S.btab='Templates';location.hash='budget';toast('Template created with '+tplNodes(t).length+' budgets in its structure')}
+function saveBudget(){
+ const t=tplOf(),ns=tplNodes(t),roots=ns.filter(n=>n.lvl===0);
+ if(!roots.length||roots.some(r=>!(+C.alloc[r.i]>0))){toast('Enter the total budget amount');return}
+ if(!C.start){toast('Select a start date');return}
+ const miss=fieldsOf(t.type).filter(f=>f.s.includes('b')&&(f.r===true||(f.r&&t.opts[f.r]))&&!String(C.x[f.k]==null?'':C.x[f.k]).trim());
+ if(miss.length){toast(miss[0].l+' is required');return}
+ const over=ns.find(n=>{const ch=kidsOf(ns,n.i);return ch.length&&ch.reduce((q,c)=>q+(+C.alloc[c.i]||0),0)>(+C.alloc[n.i]||0)-reserve(n,t)+0.5});
+ if(over){toast('Children of '+nlabel(over)+' exceed what it can distribute');return}
+ const base={period:C.period,tax:C.tax,basis:C.basis,hsType:C.hsType,hsPct:+C.hsPct,type:t.type,tpl:t.id,x:{...C.x}};
+ const start=BUDGETS.length+5,codes=ns.map((n,k)=>'BUDGET-EDU-'+String(start+k).padStart(5,'0'));
+ const made=ns.map((n,k)=>B(codes[k],roots.length===1&&n.lvl===0?t.name:`${t.name} – ${n.path.join(' › ')}`,+C.alloc[n.i]||0,dmy(C.start),dmy(C.end),{...base,child:n.lvl?1:0,parent:n.par>=0?codes[n.par]:undefined,dimLabel:n.parts.map(p=>p.dim+': '+p.val).join(' × '),av:n.parts[0].val[0].toUpperCase(),col:['blue','green','grey','brown'][n.lvl%4]}));
+ BUDGETS.unshift(...made);C=null;S.btab='Budget';S.q='';location.hash='budget';toast(made.length+' budget'+(made.length>1?'s':'')+' created')}
+</script>
+<script>
+/* ---------- icons ---------- */
+const I={
+ pulse:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/><circle cx="12" cy="12" r="11" stroke-width="1.2"/>',
+ org:'<circle cx="12" cy="6" r="3"/><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M10 8.5 7.5 14.5M14 8.5l2.5 6"/>',
+ lock:'<rect x="6" y="11" width="12" height="9" rx="3"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+ check:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="m9 13 2 2 4-4M9 2h6v3H9z"/>',
+ dollar:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M12 11v6M14 12h-3a1 1 0 0 0 0 2h2a1 1 0 0 1 0 2h-3M9 4h6"/>',
+ person:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>',
+ cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+ doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+ bank:'<path d="M3 21h18M4 10h16L12 4zM6 10v8M10 10v8M14 10v8M18 10v8"/>',
+ route:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+ scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
+ shop:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 14h6"/>',
+ repo:'<rect x="3" y="4" width="18" height="5" rx="1"/><rect x="3" y="11" width="18" height="9" rx="1"/><path d="M10 15h4"/>',
+ chart:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 15l3-4 3 3 4-6"/>',
+ export:'<path d="M7 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-2M12 4v11m-4-4 4 4 4-4"/>',
+ payout:'<circle cx="12" cy="6" r="3"/><path d="M4 22l3-7h10l3 7M8 15l-3-3M16 15l3-3"/>',
+ chev:'<path d="m6 9 6 6 6-6"/>'
+};
+const ic=n=>`<svg viewBox="0 0 24 24">${I[n]}</svg>`;
+
+/* ---------- navigation model ---------- */
+const NAV=[
+ {id:'dashboard',t:'Dashboard',i:'pulse'},
+ {h:'Hierarchy & Enforcement'},
+ {id:'organisation',t:'Organisation',i:'org',kids:[['org-offices','Offices'],['org-employees','Employees']]},
+ {id:'config',t:'Configuration Studio',i:'lock'},
+ {id:'approvals',t:'Approval Requests',i:'check'},
+ {id:'budget',t:'Budget Management',i:'dollar'},
+ {id:'project',t:'Project',i:'person'},
+ {id:'cost',t:'Cost Allocation',i:'cash'},
+ {h:'AP & Procurement'},
+ {id:'vendor',t:'Vendor Management',i:'person'},
+ {id:'product',t:'Product & Stock',i:'dollar'},
+ {id:'stock',t:'Stock & Transfer',i:'dollar'},
+ {id:'invoice',t:'Invoice Management',i:'doc'},
+ {id:'proforma',t:'Proforma Invoice',i:'doc'},
+ {id:'procurement',t:'Procurement',i:'person',kids:[['pr','Purchase Request'],['rfq','Request for Quotation'],['po','Purchase Order'],['vc','Vendor Catalog']]},
+ {id:'contract',t:'Contract Management',i:'doc'},
+ {id:'advance',t:'Vendor Advance',i:'cash'},
+ {id:'credit',t:'Credit Note',i:'bank'},
+ {id:'debit',t:'Debit Note',i:'bank'},
+ {h:'Treasury & Finances'},
+ {id:'ap',t:'Account Payables',i:'doc'},
+ {id:'settle',t:'Vendor Settlements',i:'person'},
+ {h:'Payments'},
+ {id:'payout',t:'Payout',i:'payout'},
+ {h:'Apps & Automation'},
+ {id:'ticket',t:'Ticketing Engine',i:'route'},
+ {id:'route',t:'Route Tracker',i:'route'},
+ {id:'master',t:'Master',i:'scan'},
+ {id:'scanner',t:'Scanner',i:'scan'},
+ {id:'market',t:'MarketPlace',i:'shop'},
+ {h:'Others'},
+ {id:'repo',t:'Repository',i:'repo'},
+ {id:'reports',t:'Reports',i:'chart'},
+ {id:'export',t:'Export Wizard',i:'export'},
+ {id:'audit',t:'Audit Logs',i:'route'}
+];
+const TITLES={};
+NAV.forEach(n=>{if(n.id){TITLES[n.id]=n.t;(n.kids||[]).forEach(k=>{if(Array.isArray(k))TITLES[k[0]]=k[1]})}});
+
+function buildNav(){
+ const el=document.getElementById('nav');let h='';
+ NAV.forEach(n=>{
+  if(n.h){h+=`<h6>${n.h}</h6>`;return}
+  if(n.kids){
+   h+=`<div class="group" data-g="${n.id}"><button class="item" data-grp="${n.id}">${ic(n.i)}<span>${n.t}</span><svg class="chev" viewBox="0 0 24 24">${I.chev}</svg></button><div class="sub ${n.plain?'plain':''}">`+
+   n.kids.map(k=>Array.isArray(k)?`<button data-r="${k[0]}">${k[1]}</button>`:`<button data-r="org-${k.toLowerCase().replace(/\W+/g,'')}">${k}</button>`).join('')+`</div></div>`;
+  } else h+=`<button class="item" data-r="${n.id}">${ic(n.i)}<span>${n.t}</span></button>`;
+ });
+ el.innerHTML=h;
+ el.querySelectorAll('[data-grp]').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
+ el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.r});
+}
+
+/* ---------- data ---------- */
+const COL={blue:'#3b82d6',green:'#43a047',grey:'#6b6b6b',brown:'#5d3a2e'};
+const B=(code,name,amt,s,e,o={})=>({code,name,amt,used:0,period:'ANNUAL',tax:'TAX_EXCLUSIVE',s,e,child:1,av:'4',col:'blue',active:1,...o});
+let BUDGETS=[
+ B('BUDGET-EDU-00005','40006-Project Office - Food and refreshment - Sitapur',5000000,'08-01-2028','08-01-2029'),
+ B('BUDGET-EDU-00006','40007-Project Office - Stationeries - SITAPUR',5300000,'08-01-2028','08-01-2029'),
+ B('BUDGET-EDU-00007','40008-Project Office - Dongle Reimbursement - Sitapur',600000,'08-11-2025','08-11-2026'),
+ B('BUDGET-EDU-00008','40000-Project Office Cost-SHAHJAHANPUR',6000000,'08-11-2025','08-11-2026',{child:0}),
+ B('BUDGET-EDU-00009','Shahjahapur - 40006-Project Office - Food and refreshment - Block',2800000,'08-11-2025','08-11-2026',{av:'S',col:'green'}),
+ B('BUDGET-EDU-00010','40007-Project Office - Stationeries - Block',200000,'08-01-2028','08-01-2029'),
+ B('BUDGET-EDU-00011','40008-Project Office - Dongle Reimbursement - Block',200000,'08-11-2025','08-11-2026'),
+ B('BUDGET-EDU-00012','Test template',1000000,'06-01-2028','06-01-2029',{child:0,av:'T',col:'grey'}),
+ B('BUDGET-EDU-00013','test child 1',150000,'01-01-2026','01-01-2027',{av:'T',col:'grey'}),
+ B('BUDGET-EDU-00014','Office cost - test budget',750000,'01-01-2026','01-01-2027',{child:0,av:'O',col:'brown'}),
+];
+const FILLER=['Travel & Lodging','Training Material','Community Outreach','Field Visits','Printing','Software Licences','Events','Utilities','Vehicle Hire','Capacity Building'];
+const PLACES=['Lucknow','Hardoi','Barabanki','Unnao','Kanpur'];
+for(let i=0;i<24;i++){
+ const n=15+i;
+ BUDGETS.push(B('BUDGET-EDU-'+String(n).padStart(5,'0'),`${41000+i}-${FILLER[i%10]} - ${PLACES[i%5]}`,(2+i%9)*150000,'01-04-2026','31-03-2027',{child:i%3?1:0,av:FILLER[i%10][0],col:['blue','green','grey','brown'][i%4],active:i%7?1:0}));
+}
+BUDGETS.push(...BUDGETS.slice(0,0));
+
+const PEOPLE={'Ganga Prasad':['EGE2356','#3b7bc7'],'Vikram Solanki':['EGE0013','#7b1650'],'Christine Roberts':['EGE6615','#5b1f9e'],'Meena Bhati':['EG0001`','#e68a3a'],'Maanasa Veeravalli':['EGE8964','#e68a3a'],'Muktesh Kumar':['EGE5578','#e68a3a']};
+const P=(id,cat,st,date,by,amt)=>({id,cat,st,date,by,amt});
+const PRS=[
+ P('RQ-EDU-00615','Facilitation','pending','24-Nov-2026','Ganga Prasad',2362.5),
+ P('RQ-EDU-00614','Facilitation','pending','27-Oct-2026','Vikram Solanki',9660000),
+ P('RQ-EDU-00613','Administration','pending','27-Oct-2026','Vikram Solanki',1180),
+ P('RQ-EDU-00610','Collaterals & TLM-Material','pending','07-Sep-2026','Christine Roberts',123000),
+ P('RQ-EDU-00608','Administration','pending','26-Aug-2026','Meena Bhati',118),
+ P('RQ-EDU-00607','Administration','pending','26-Aug-2026','Meena Bhati',11.8),
+ P('RQ-EDU-00604','Collaterals & TLM-Material','pending','20-Aug-2026','Maanasa Veeravalli',4991400),
+ P('RQ-EDU-00601','Facilitation','pending','18-Aug-2026','Muktesh Kumar',1120),
+ P('RQ-EDU-00600','Administration','pending','18-Aug-2026','Muktesh Kumar',1180000),
+ P('RQ-EDU-00612','Facilitation','requested','10-Nov-2026','Ganga Prasad',45000),
+ P('RQ-EDU-00611','Administration','requested','05-Nov-2026','Meena Bhati',8800),
+ P('RQ-EDU-00609','Facilitation','finance','12-Sep-2026','Vikram Solanki',320000),
+ P('RQ-EDU-00606','Administration','finance','30-Aug-2026','Christine Roberts',67000),
+ P('RQ-EDU-00605','Facilitation','hold','28-Aug-2026','Muktesh Kumar',15000),
+ P('RQ-EDU-00603','Administration','declined','22-Aug-2026','Meena Bhati',990),
+ P('RQ-EDU-00602','Collaterals & TLM-Material','approved','19-Aug-2026','Maanasa Veeravalli',210000),
+];
+const PRTABS=[['requested','Requested'],['pending','Pending'],['finance','Finance Pending'],['hold','Hold'],['declined','Declined'],['history','History'],['all','All Purchase Request']];
+const BTABS=['Budget','Inactive Budgets','Templates','Request','Admin Request','Budget Amendment','Budget Analytics'];
+
+/* ---------- state ---------- */
+const S={btab:'Budget',view:'card',q:'',prtab:'pending',prView:'list'};
+const inr=n=>'INR '+n;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ---------- pages ---------- */
+function budgetPage(){
+ let list=BUDGETS;
+ if(S.btab==='Budget')list=list.filter(b=>b.active);
+ else if(S.btab==='Inactive Budgets')list=list.filter(b=>!b.active);
+  else list=[];
+ const isT=S.btab==='Templates';
+ if(S.q)list=list.filter(b=>(b.name+b.code).toLowerCase().includes(S.q.toLowerCase()));
+ const total=isT?TEMPLATES.length:S.btab==='Budget'&&!S.q?290+BUDGETS.length-34:list.length;
+ const cards=list.map((b,i)=>`<div class="card" data-i="${b.code}">
+   <div class="head"><div class="av" style="background:${COL[b.col]}">${b.av}</div>
+   <div><h3>${esc(b.name)}</h3><div class="code">${b.code}</div></div>${b.child?'<span class="pill">CHILD BUDGET</span>':''}</div>
+   <dl><div>Budget Amount :${inr(b.amt)}</div><div>Budget Used : ${inr(b.used)}</div><div>Period Type : ${b.period}</div><div>Tax Type : ${b.tax}</div>${b.dimLabel?`<div>Dimension : ${esc(b.dimLabel)}</div>`:''}${b.type?`<div>Budget Type : ${btype(b.type).n}</div>`:''}</dl>
+   <div class="dates"><span>Start Date : ${b.s}</span><span>End Date : ${b.e}</span></div></div>`).join('');
+ const rows=list.map(b=>`<tr><td class="num"><a>${b.code}</a></td><td>${esc(b.name)}</td><td>${b.child?'Child':'Parent'}</td><td>${inr(b.amt)}</td><td>${inr(b.used)}</td><td>${b.period}</td><td>${b.s}</td><td>${b.e}</td></tr>`).join('');
+ const body=isT?tplCards(S.q):!list.length?`<div class="empty">${['Budget','Inactive Budgets','Templates'].includes(S.btab)?'No budgets found':S.btab+' – nothing to show yet'}</div>`
+  :S.view==='card'?`<div class="grid">${cards}</div>`
+  :`<table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Amount</th><th>Used</th><th>Period</th><th>Start</th><th>End</th></tr></thead><tbody>${rows}</tbody></table>`;
+ return `<div class="page"><h1>Budget Management</h1>
+ <div class="tabs">${BTABS.map(t=>`<button class="${t===S.btab?'active':''} ${t==='Inactive Budgets'&&t===S.btab?'tinted':''}" data-bt="${t}">${t}</button>`).join('')}</div>
+ <div class="toolbar">
+  <div><svg viewBox="0 0 24 24" style="stroke-width:2.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input id="bq" placeholder="Search" value="${esc(S.q)}"></div>
+  <button><svg viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M4 17v3h16v-3"/></svg>Bulk Upload</button>
+  <div class="count">${total} ${isT?'Templates':'Budgets'}</div>
+  <button id="vt"><svg viewBox="0 0 24 24">${S.view==='card'?'<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3"/>':'<path d="M4 6h16M4 12h16M4 18h16"/>'}</svg>${S.view==='card'?'Card View':'List View'}</button>
+ </div>
+ <div class="actions"><button class="btn" id="cb"><svg viewBox="0 0 24 24" style="stroke-width:2"><path d="M12 5v14M5 12h14"/></svg>Create Budget</button><button class="btn out" id="ct">Create Template</button></div>
+ ${body}</div>`;
+}
+
+function prPage(){
+ const t=S.prtab;
+ let list=PRS.filter(p=>t==='all'||(t==='history'?['approved','declined'].includes(p.st):p.st===t));
+ const label=PRTABS.find(x=>x[0]===t)[1];
+ const rows=list.map(p=>{const [code,col]=PEOPLE[p.by];
+  return `<tr><td class="num"><a>${p.id}</a><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></td>
+  <td style="width:187px;color:#555">${esc(p.cat)}</td><td style="width:188px;color:#555">-</td>
+  <td style="width:187px"><span class="status ${p.st}">${p.st==='finance'?'FINANCE PENDING':p.st}</span></td>
+  <td style="width:187px;color:#555">${p.date}</td>
+  <td style="width:234px"><div class="who2"><div class="av" style="background:${col};margin:0">${p.by[0]}</div><div><u>${p.by}</u><small>${code}</small></div></div></td>
+  <td>INR ${p.amt}</td></tr>`}).join('');
+ const grid=list.map(p=>`<div class="card" style="min-height:0"><div class="head" style="border:0;margin:0"><div><h3>${p.id}</h3><div class="code">${p.cat}</div></div><span class="status ${p.st}" style="margin-left:auto">${p.st}</span></div><dl><div>${p.by}</div><div>INR ${p.amt}</div><div style="font-size:13px;color:#555">${p.date}</div></dl></div>`).join('');
+ return `<div class="page"><h1>Purchase Request</h1>
+ <div class="tabs">${PRTABS.map(([k,v])=>`<button class="${k===t?'active':''}" data-pt="${k}">${v}</button>`).join('')}</div>
+ <div class="toolbar">
+  <button><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Filter</button>
+  <div class="count" style="padding:0 52px">${label} Requests: ${list.length===PRS.filter(p=>p.st==='pending').length&&t==='pending'?69:list.length}</div>
+  <button id="pv"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>${S.prView==='list'?'List View':'Card View'}</button>
+  <button id="dl"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M4 20h16"/></svg>DownloadCsv</button>
+ </div>
+ ${!list.length?'<div class="empty">No requests</div>':S.prView==='list'?`<table><thead><tr><th>Details</th><th>Category</th><th>Super Category</th><th>Status</th><th>Submitted On</th><th>Submitted By</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="grid" style="margin-top:26px">${grid}</div>`}
+ </div>`;
+}
+
+const placeholder=t=>`<div class="page"><h1>${t}</h1><div class="ph"><div><b style="font-size:18px;color:var(--ink)">${t}</b><br>This screen isn't part of the prototype yet.</div></div></div>`;
+
+/* ---------- router ---------- */
+function route(){
+ const r=(location.hash||'#budget').slice(1);
+ const m=$('main');
+ m.onclick=m.onchange=m.oninput=null;
+ if(r.startsWith('org-offices')||r==='org-employees'){m.innerHTML=officesRoute(r);bindOffices();m.scrollTop=0;document.querySelectorAll('#nav [data-r]').forEach(b=>b.classList.toggle('active',b.dataset.r===(r==='org-employees'?'org-employees':'org-offices')));document.querySelector('[data-g=organisation]').classList.add('open');return}
+ if(r.startsWith('budget/')){m.innerHTML=wizardRoute(r);bindWizard();m.scrollTop=0;document.querySelectorAll('#nav [data-r]').forEach(b=>b.classList.toggle('active',b.dataset.r==='budget'));return}
+ if(r==='budget')m.innerHTML=budgetPage();
+ else if(r==='pr')m.innerHTML=prPage();
+ else m.innerHTML=placeholder(TITLES[r]||(r.startsWith('org-')?document.querySelector(`[data-r="${r}"]`)?.textContent:r)||r);
+ // sidebar state
+ document.querySelectorAll('#nav [data-r]').forEach(b=>b.classList.toggle('active',b.dataset.r===r&&(b.closest('.sub')?true:true)));
+ if(r==='pr'||['rfq','po','vc'].includes(r))document.querySelector('[data-g=procurement]').classList.add('open');
+ if(r.startsWith('org-'))document.querySelector('[data-g=organisation]').classList.add('open');
+ bind(r);
+}
+function bind(r){
+ const m=$('main');
+ m.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{S.btab=b.dataset.bt;route()});
+ m.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{S.prtab=b.dataset.pt;route()});
+ const bq=$('bq');if(bq)bq.oninput=e=>{S.q=e.target.value;const pos=e.target.selectionStart;route();const n=$('bq');n.focus();n.setSelectionRange(pos,pos)};
+ const vt=$('vt');if(vt)vt.onclick=()=>{S.view=S.view==='card'?'list':'card';route()};
+ const pv=$('pv');if(pv)pv.onclick=()=>{S.prView=S.prView==='list'?'card':'list';route()};
+ const cb=$('cb');if(cb)cb.onclick=()=>{newC();location.hash='budget/new'};
+ const ct=$('ct');if(ct)ct.onclick=()=>{newW();location.hash='budget/template/new'};
+ m.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{newC(b.dataset.use);location.hash='budget/new'});
+ m.querySelectorAll('.card[data-i]').forEach(c=>c.onclick=()=>location.hash='budget/view/'+c.dataset.i);
+ const dl=$('dl');if(dl)dl.onclick=()=>{
+  const l=PRS.filter(p=>S.prtab==='all'||(S.prtab==='history'?['approved','declined'].includes(p.st):p.st===S.prtab));
+  const csv='Request,Category,Status,Submitted On,Submitted By,Amount\n'+l.map(p=>[p.id,p.cat,p.st,p.date,p.by,p.amt].map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='purchase-requests.csv';a.click();
+ };
+}
+
+/* ---------- sidebar toggle ---------- */
+$('toggle').onclick=()=>$('side').classList.toggle('collapsed');
+addEventListener('hashchange',route);
+buildNav();route();
+</script>
+</body>
+</html>
